@@ -58,13 +58,13 @@ public class SteamDatagramSocketImpl extends DatagramSocketImpl implements Voice
         if (closed) throw new SocketException("Socket closed");
         if (channel == null) {
             try {
-                boolean ipv6 =
-                        address instanceof Inet6Address
-                                || (address == null
-                                        && Boolean.getBoolean("java.net.preferIPv6Addresses"));
                 DatagramChannel fresh =
-                        DatagramChannel.open(
-                                ipv6 ? StandardProtocolFamily.INET6 : StandardProtocolFamily.INET);
+                        address == null
+                                ? DatagramChannel.open()
+                                : DatagramChannel.open(
+                                        address instanceof Inet6Address
+                                                ? StandardProtocolFamily.INET6
+                                                : StandardProtocolFamily.INET);
                 try {
                     fresh.configureBlocking(false);
                     for (Map.Entry<Integer, Object> option : options.entrySet())
@@ -154,8 +154,16 @@ public class SteamDatagramSocketImpl extends DatagramSocketImpl implements Voice
             DatagramChannel ch = open(packet.getAddress());
             ByteBuffer data =
                     ByteBuffer.wrap(packet.getData(), packet.getOffset(), packet.getLength());
-            int sent = ch.send(data, new InetSocketAddress(packet.getAddress(), packet.getPort()));
-            if (sent != packet.getLength()) throw new SocketException("UDP send buffer full");
+            InetSocketAddress target = new InetSocketAddress(packet.getAddress(), packet.getPort());
+            // non blocking channel returns 0 when the kernel buffer is full, give it a moment
+            for (int attempt = 0; attempt < 20 && ch.send(data, target) == 0; attempt++) {
+                try {
+                    Thread.sleep(1);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new SocketException("UDP send interrupted");
+                }
+            }
         }
     }
 

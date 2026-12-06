@@ -231,6 +231,25 @@ public class SteamUdpProxyTest {
     }
 
     @Test
+    public void connectedVoiceSessionIsReplacedOnReconnect() throws Exception {
+        FakeDriver driver = new FakeDriver();
+        SteamUdpProxy proxy = proxy(driver);
+        proxy.startServer();
+        driver.peers.put(5L, new Object());
+        proxy.onServerConnectionStatusChanged(
+                50, 5, status(50, SteamSocketsApi.STATE_CONNECTING), 0);
+        proxy.onServerConnectionStatusChanged(
+                50, 5, status(50, SteamSocketsApi.STATE_CONNECTED), 0);
+        assertTrue(proxy.ownsServerConn(50));
+        proxy.onServerConnectionStatusChanged(
+                51, 5, status(51, SteamSocketsApi.STATE_CONNECTING), 0);
+        assertTrue(proxy.ownsServerConn(51));
+        assertFalse(proxy.ownsServerConn(50));
+        assertTrue(driver.closed.contains(50));
+        proxy.stopServer();
+    }
+
+    @Test
     public void hostRelayRoundTripsIpv4AndIpv6AndRejectsForeignPackets() throws Exception {
         for (String address : new String[] {"127.0.0.1", "::1"}) {
             FakeDriver driver = new FakeDriver();

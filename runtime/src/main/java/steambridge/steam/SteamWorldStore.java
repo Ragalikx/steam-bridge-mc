@@ -20,7 +20,7 @@ public abstract class SteamWorldStore {
     public static final class Settings {
         public String gametype = "SURVIVAL";
         public boolean allowCommands = false;
-        public String accessPolicy = SteamServerBase.AccessPolicy.EVERYONE.name();
+        public String accessPolicy = SteamServerBase.AccessPolicy.FRIENDS_ONLY.name();
         public String transportMode = SteamServerBase.TransportMode.AUTO.name();
     }
 
@@ -38,13 +38,13 @@ public abstract class SteamWorldStore {
     public synchronized Settings load(String worldKey) {
         ensureLoaded();
         Settings saved = store.worlds.get(normalizeKey(worldKey));
-        if (saved == null) return new Settings();
-        if (saved.gametype == null) saved.gametype = "SURVIVAL";
-        if (saved.accessPolicy == null)
-            saved.accessPolicy = SteamServerBase.AccessPolicy.EVERYONE.name();
-        if (saved.transportMode == null)
-            saved.transportMode = SteamServerBase.TransportMode.AUTO.name();
-        return saved;
+        Settings copy = new Settings();
+        if (saved == null) return copy;
+        if (saved.gametype != null) copy.gametype = saved.gametype;
+        copy.allowCommands = saved.allowCommands;
+        if (saved.accessPolicy != null) copy.accessPolicy = saved.accessPolicy;
+        if (saved.transportMode != null) copy.transportMode = saved.transportMode;
+        return copy;
     }
 
     public synchronized void save(
@@ -93,9 +93,12 @@ public abstract class SteamWorldStore {
                 Store loaded = gson.fromJson(r, Store.class);
                 if (loaded == null || loaded.worlds == null)
                     throw new IOException("Invalid world settings");
-                store = loaded;
+                for (Map.Entry<String, Settings> entry : loaded.worlds.entrySet())
+                    if (entry.getValue() != null)
+                        store.worlds.put(normalizeKey(entry.getKey()), entry.getValue());
             } catch (Exception e) {
-                preserveFile = true;
+                store = new Store();
+                SteamBanStore.quarantine(storageFile);
                 ProblemLog.warn(
                         LOG,
                         LOG_LIMITER,
@@ -117,6 +120,9 @@ public abstract class SteamWorldStore {
                             storageFile.getName() + ".tmp");
             try (Writer w = Files.newBufferedWriter(tmp.toPath(), StandardCharsets.UTF_8)) {
                 gson.toJson(store, w);
+            } catch (IOException | RuntimeException failure) {
+                tmp.delete();
+                throw failure;
             }
             try {
                 Files.move(

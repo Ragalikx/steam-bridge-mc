@@ -104,8 +104,14 @@ public final class SteamUdpProxy implements steambridge.core.VoiceTransport {
         int udpVirtualPort = SteamBridgeConfig.settings().virtualPort + 1;
         serverVoicePacketsIn.set(0);
         serverVoicePacketsOut.set(0);
-        udpListenSocket = driver.createListenSocketP2P(udpVirtualPort);
-        if (udpListenSocket == 0) {
+        int created = driver.createListenSocketP2P(udpVirtualPort);
+        int previous;
+        synchronized (serverLock) {
+            previous = udpListenSocket;
+            udpListenSocket = created;
+        }
+        if (previous != 0) driver.closeListenSocket(previous);
+        if (created == 0) {
             ProblemLog.warn(
                     LOG,
                     LOG_LIMITER,
@@ -115,7 +121,7 @@ public final class SteamUdpProxy implements steambridge.core.VoiceTransport {
         } else {
             LOG.debug(
                     "[UdpProxy] Listen socket open: handle={} virtualPort={}",
-                    udpListenSocket,
+                    created,
                     udpVirtualPort);
         }
         LOG.debug(
@@ -215,6 +221,7 @@ public final class SteamUdpProxy implements steambridge.core.VoiceTransport {
         Object gameSession = nativeDriver.getVoiceSessionToken(steamID);
         VoiceSession session;
         boolean accept = false;
+        VoiceSession replaced = null;
         synchronized (serverLock) {
             session = voiceSessions.get(conn);
             if (udpListenSocket == 0
@@ -226,6 +233,14 @@ public final class SteamUdpProxy implements steambridge.core.VoiceTransport {
                 if (session != null) removeVoiceSession(session);
                 session = null;
             } else if (session == null) {
+                VoiceSession previous = voiceByPeer.get(steamID);
+                if (previous != null
+                        && previous.gameSession == gameSession
+                        && relayByConn.containsKey(previous.handle)) {
+                    // voice reconnect inside the same game session replaces the stale one
+                    removeVoiceSession(previous);
+                    replaced = previous;
+                }
                 if (!voiceByPeer.containsKey(steamID)) {
                     session = new VoiceSession(conn, steamID, gameSession, nativeDriver);
                     voiceSessions.put(conn, session);
@@ -247,6 +262,7 @@ public final class SteamUdpProxy implements steambridge.core.VoiceTransport {
                 }
             }
         }
+        if (replaced != null) closeVoiceSession(replaced, "Replaced by voice reconnect");
         if (session == null) {
             nativeDriver.closeConnection(
                     conn,

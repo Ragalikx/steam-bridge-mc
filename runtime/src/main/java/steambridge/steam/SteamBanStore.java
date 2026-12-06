@@ -105,7 +105,8 @@ public abstract class SteamBanStore {
                 }
             }
         } catch (Exception e) {
-            preserveFile = true;
+            bansByWorld.clear();
+            quarantine(storageFile);
             ProblemLog.warn(
                     LOG,
                     LOG_LIMITER,
@@ -136,6 +137,9 @@ public abstract class SteamBanStore {
                             : new File(storageFile.getName() + ".tmp");
             try (Writer writer = Files.newBufferedWriter(tmp.toPath(), StandardCharsets.UTF_8)) {
                 gson.toJson(store, writer);
+            } catch (IOException | RuntimeException failure) {
+                tmp.delete();
+                throw failure;
             }
             try {
                 Files.move(
@@ -163,7 +167,7 @@ public abstract class SteamBanStore {
     }
 
     private static String normalizeWorldKey(String worldKey) {
-        String t = sanitize(worldKey);
+        String t = sanitize(worldKey).toLowerCase(Locale.ROOT);
         return t.isEmpty() ? "__default_world__" : t;
     }
 
@@ -176,6 +180,19 @@ public abstract class SteamBanStore {
 
     private static String sanitize(String value) {
         return value == null ? "" : value.trim();
+    }
+
+    /** moves a broken store aside so new data can still be saved */
+    static void quarantine(File file) {
+        if (file == null || !file.isFile()) return;
+        try {
+            Files.move(
+                    file.toPath(),
+                    file.toPath()
+                            .resolveSibling(
+                                    file.getName() + ".corrupt." + System.currentTimeMillis()));
+        } catch (IOException ignored) {
+        }
     }
 
     protected abstract File resolveStorageFile();

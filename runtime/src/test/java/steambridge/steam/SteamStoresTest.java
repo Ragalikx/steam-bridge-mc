@@ -30,24 +30,36 @@ public class SteamStoresTest {
         };
     }
 
+    private static File[] quarantined(File file) {
+        File[] found =
+                file.getParentFile()
+                        .listFiles((dir, name) -> name.startsWith(file.getName() + ".corrupt."));
+        return found == null ? new File[0] : found;
+    }
+
     @Test
-    public void invalidWorldFileIsPreservedAfterEditingSettings() throws Exception {
+    public void invalidWorldFileIsQuarantinedAndNewSettingsSaved() throws Exception {
         for (String text : new String[] {"{", "null", "{\"worlds\":null}"}) {
             File file = files.newFile();
             byte[] original = text.getBytes(StandardCharsets.UTF_8);
             Files.write(file.toPath(), original);
             SteamWorldStore store = worlds(file);
             assertEquals("SURVIVAL", store.load("world").gametype);
+            assertEquals("FRIENDS_ONLY", store.load("world").accessPolicy);
             store.save(
                     "world",
                     SteamServerBase.AccessPolicy.EVERYONE,
                     SteamServerBase.TransportMode.AUTO);
-            assertArrayEquals(original, Files.readAllBytes(file.toPath()));
+            File[] moved = quarantined(file);
+            assertEquals(1, moved.length);
+            assertArrayEquals(original, Files.readAllBytes(moved[0].toPath()));
+            assertEquals("EVERYONE", worlds(file).load("world").accessPolicy);
+            moved[0].delete();
         }
     }
 
     @Test
-    public void invalidBanFileIsPreservedAfterBanAndUnban() throws Exception {
+    public void invalidBanFileIsQuarantinedAndBansStillSaved() throws Exception {
         for (String text : new String[] {"{", "null", "{\"worlds\":null}"}) {
             File file = files.newFile();
             byte[] original = text.getBytes(StandardCharsets.UTF_8);
@@ -55,9 +67,25 @@ public class SteamStoresTest {
             SteamBanStore store = bans(file);
             store.ban("world", 123, "Steam name", "Minecraft name");
             assertTrue(store.isBanned("world", 123));
-            assertTrue(store.unban("world", 123));
-            assertArrayEquals(original, Files.readAllBytes(file.toPath()));
+            File[] moved = quarantined(file);
+            assertEquals(1, moved.length);
+            assertArrayEquals(original, Files.readAllBytes(moved[0].toPath()));
+            assertTrue(bans(file).isBanned("WORLD", 123));
+            moved[0].delete();
         }
+    }
+
+    @Test
+    public void worldLoadReturnsCopyAndNormalizesStoredKeys() throws Exception {
+        File file = files.newFile();
+        Files.write(
+                file.toPath(),
+                "{\"worlds\":{\"MyWorld\":{\"transportMode\":\"RELAY_ONLY\"}}}"
+                        .getBytes(StandardCharsets.UTF_8));
+        SteamWorldStore store = worlds(file);
+        assertEquals("RELAY_ONLY", store.load("myworld").transportMode);
+        store.load("myworld").transportMode = "P2P_ONLY";
+        assertEquals("RELAY_ONLY", store.load("MYWORLD").transportMode);
     }
 
     @Test
