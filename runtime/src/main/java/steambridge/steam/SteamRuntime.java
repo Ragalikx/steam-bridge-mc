@@ -1107,6 +1107,10 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
         return connection;
     }
 
+    public boolean isPeerClosing(int connection) {
+        return peerClosing.containsKey(connection);
+    }
+
     public boolean closeConnection(int connection, int reason, String debug) {
         return closeConnection(connection, reason, debug, false);
     }
@@ -1322,6 +1326,8 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
             if (api != null)
                 api.closeConnection(handle, SteamSocketsApi.APP_CLOSE_NORMAL, reason, false);
             forgetConnection(handle);
+            C closingClient = activeClient;
+            if (closingClient != null) closingClient.onPeerCloseDrained(handle);
             return;
         }
         if (!loopbackByConnection.remove(handle, bridge) || !closeSteam) return;

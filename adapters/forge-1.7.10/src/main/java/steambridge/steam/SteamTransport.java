@@ -123,6 +123,8 @@ public final class SteamTransport {
         LoopbackBridge bridge = new LoopbackBridge(conn, SteamManager.getInstance());
         SteamManager.getInstance().registerLoopback(conn, bridge);
 
+        final java.util.concurrent.atomic.AtomicBoolean accepted =
+                new java.util.concurrent.atomic.AtomicBoolean();
         io.netty.bootstrap.ServerBootstrap b = new io.netty.bootstrap.ServerBootstrap();
         b.group(NIO_GROUP)
                 .channel(io.netty.channel.socket.nio.NioServerSocketChannel.class)
@@ -133,6 +135,10 @@ public final class SteamTransport {
                             @Override
                             protected void initChannel(io.netty.channel.socket.SocketChannel ch) {
                                 ch.parent().close(); // One client only
+                                if (!accepted.compareAndSet(false, true)) {
+                                    ch.close();
+                                    return;
+                                }
                                 ch.pipeline().addLast("bridge", bridge);
                             }
                         });
@@ -140,6 +146,7 @@ public final class SteamTransport {
         try {
             io.netty.channel.ChannelFuture f = b.bind("127.0.0.1", 0).syncUninterruptibly();
             if (f.isSuccess()) {
+                bridge.setServerChannel(f.channel());
                 int port = ((java.net.InetSocketAddress) f.channel().localAddress()).getPort();
                 SteamBridgeMod.LOG.debug(
                         "[LoopbackBridge][Client] Proxy listening on port {}", port);
@@ -214,7 +221,7 @@ public final class SteamTransport {
             }
 
             // Fake remote for logs / disconnect UI; channelActive already bound the Netty channel.
-            setNmSocketAddress(nm, new InetSocketAddress("SteamRelay", 25565));
+            setNmSocketAddress(nm, InetSocketAddress.createUnresolved("SteamRelay", 25565));
 
             // NetHandlerLoginClient's auth-failure path checks
             // mc.getCurrentServerData().isOnLAN() instead of taking a ServerData argument

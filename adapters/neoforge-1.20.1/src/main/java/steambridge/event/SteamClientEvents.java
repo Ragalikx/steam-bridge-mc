@@ -135,6 +135,7 @@ public class SteamClientEvents {
         if (event.phase != TickEvent.Phase.END) return;
 
         Minecraft mc = Minecraft.getInstance();
+        steambridge.steam.SteamTransport.tickPendingLogin();
         processDeferredNetworkTeardown(mc);
 
         SteamClient client = SteamManager.getInstance().getActiveClient();

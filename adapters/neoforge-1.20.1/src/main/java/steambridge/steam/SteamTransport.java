@@ -39,6 +39,28 @@ import java.util.function.IntConsumer;
  * pipeline connects to the proxy; the proxy forwards bytes over Steam.
  */
 public final class SteamTransport {
+    private static volatile net.minecraft.network.Connection pendingLogin;
+
+    /** ticks the login connection until the world loads, vanilla connect screen is replaced */
+    public static void tickPendingLogin() {
+        net.minecraft.network.Connection login = pendingLogin;
+        if (login == null) return;
+        if (Minecraft.getInstance().level != null) {
+            pendingLogin = null;
+            return;
+        }
+        if (login.isConnected()) {
+            login.tick();
+        } else {
+            pendingLogin = null;
+            login.handleDisconnection();
+        }
+    }
+
+    public static void clearPendingLogin() {
+        pendingLogin = null;
+    }
+
 
     static final NioEventLoopGroup NIO_GROUP =
             new NioEventLoopGroup(
@@ -99,6 +121,8 @@ public final class SteamTransport {
         LoopbackBridge bridge = new LoopbackBridge(conn, SteamManager.getInstance());
         SteamManager.getInstance().registerLoopback(conn, bridge);
 
+        final java.util.concurrent.atomic.AtomicBoolean accepted =
+                new java.util.concurrent.atomic.AtomicBoolean();
         io.netty.bootstrap.ServerBootstrap b = new io.netty.bootstrap.ServerBootstrap();
         b.group(NIO_GROUP)
                 .channel(NioServerSocketChannel.class)
@@ -108,6 +132,10 @@ public final class SteamTransport {
                             @Override
                             protected void initChannel(SocketChannel ch) {
                                 ch.parent().close(); // One client only
+                                if (!accepted.compareAndSet(false, true)) {
+                                    ch.close();
+                                    return;
+                                }
                                 ch.pipeline().addLast("bridge", bridge);
                             }
                         });
@@ -179,6 +207,8 @@ public final class SteamTransport {
                     new ServerboundHelloPacket(
                             mc.getUser().getName(),
                             Optional.ofNullable(mc.getUser().getProfileId())));
+
+            pendingLogin = connection;
 
             SteamBridgeMod.LOG.debug(
                     "[LoopbackBridge][Client] Connected to loopback proxy. proxyPort={} conn={}"

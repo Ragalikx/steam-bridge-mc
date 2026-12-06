@@ -462,22 +462,8 @@ public abstract class SteamServerBase implements SteamGameServer {
 
                     if (integratedServerAvailable()) {
 
-                        Integer oldConn = connectionBySteamId.get(steamID);
-                        if (oldConn != null && oldConn != connection) {
-                            if (runtime().isLoopbackRegistered(oldConn)) {
-                                LOG.debug(
-                                        "[SteamServer] Proactively closing stale loopback bridge"
-                                                + " conn={} for reconnecting steamID={}",
-                                        oldConn,
-                                        steamID);
-                                runtime().unregisterLoopback(oldConn);
-                            }
-                            runtime()
-                                    .closeConnection(
-                                            oldConn,
-                                            SteamSocketsApi.APP_CLOSE_NORMAL,
-                                            "Replaced by reconnect");
-                        }
+                        if (steamIdByConnection.containsKey(connection)
+                                && runtime().isLoopbackRegistered(connection)) return;
 
                         PlayerSession session =
                                 sessionsBySteamId.computeIfAbsent(
@@ -504,11 +490,7 @@ public abstract class SteamServerBase implements SteamGameServer {
                         }
 
                         if (!isCurrentConnection(connection, steamID)) {
-                            runtime()
-                                    .closeConnection(
-                                            connection,
-                                            SteamSocketsApi.APP_CLOSE_NORMAL,
-                                            "Expired host session");
+                            closeAndCleanup(connection, steamID, "Expired host session");
                             return;
                         }
                         rememberConnection(connection, steamID);

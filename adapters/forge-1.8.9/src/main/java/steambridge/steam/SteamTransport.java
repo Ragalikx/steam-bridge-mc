@@ -30,6 +30,28 @@ import java.util.function.IntConsumer;
  * without needing pipeline reflection injection.
  */
 public final class SteamTransport {
+    private static volatile net.minecraft.network.NetworkManager pendingLogin;
+
+    /** ticks the login connection until the world loads, vanilla connect screen is replaced */
+    public static void tickPendingLogin() {
+        net.minecraft.network.NetworkManager login = pendingLogin;
+        if (login == null) return;
+        if (Minecraft.getMinecraft().theWorld != null) {
+            pendingLogin = null;
+            return;
+        }
+        if (login.isChannelOpen()) {
+            login.processReceivedPackets();
+        } else {
+            pendingLogin = null;
+            login.checkDisconnected();
+        }
+    }
+
+    public static void clearPendingLogin() {
+        pendingLogin = null;
+    }
+
 
     static final NioEventLoopGroup NIO_GROUP =
             new NioEventLoopGroup(
@@ -127,6 +149,8 @@ public final class SteamTransport {
         LoopbackBridge bridge = new LoopbackBridge(conn, SteamManager.getInstance());
         SteamManager.getInstance().registerLoopback(conn, bridge);
 
+        final java.util.concurrent.atomic.AtomicBoolean accepted =
+                new java.util.concurrent.atomic.AtomicBoolean();
         io.netty.bootstrap.ServerBootstrap b = new io.netty.bootstrap.ServerBootstrap();
         b.group(NIO_GROUP)
                 .channel(io.netty.channel.socket.nio.NioServerSocketChannel.class)
@@ -137,6 +161,10 @@ public final class SteamTransport {
                             @Override
                             protected void initChannel(io.netty.channel.socket.SocketChannel ch) {
                                 ch.parent().close(); // One client only
+                                if (!accepted.compareAndSet(false, true)) {
+                                    ch.close();
+                                    return;
+                                }
                                 ch.pipeline().addLast("bridge", bridge);
                             }
                         });
@@ -144,6 +172,7 @@ public final class SteamTransport {
         try {
             io.netty.channel.ChannelFuture f = b.bind("127.0.0.1", 0).syncUninterruptibly();
             if (f.isSuccess()) {
+                bridge.setServerChannel(f.channel());
                 int port = ((java.net.InetSocketAddress) f.channel().localAddress()).getPort();
                 SteamBridgeMod.LOG.debug(
                         "[LoopbackBridge][Client] Proxy listening on port {}", port);
@@ -190,7 +219,7 @@ public final class SteamTransport {
                                                             EnumPacketDirection.CLIENTBOUND);
                                             setNmChannel(nm, ch);
                                             setNmSocketAddress(
-                                                    nm, new InetSocketAddress("SteamRelay", 25565));
+                                                    nm, InetSocketAddress.createUnresolved("SteamRelay", 25565));
                                             nmHolder[0] = nm;
 
                                             // Vanilla client pipeline (1.8.9 class names) - NO
@@ -264,6 +293,8 @@ public final class SteamTransport {
             nm.sendPacket(
                     new net.minecraft.network.login.client.C00PacketLoginStart(
                             mc.getSession().getProfile()));
+
+            pendingLogin = nm;
 
             SteamBridgeMod.LOG.debug(
                     "[LoopbackBridge][Client] Connected to loopback proxy. proxyPort={} conn={}"

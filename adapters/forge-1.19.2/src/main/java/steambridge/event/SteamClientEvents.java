@@ -74,7 +74,7 @@ public class SteamClientEvents {
             }
 
             deferredClientDisconnectTicks = -1;
-            if (isGenericDisconnectDuringLogin(client) && looksLikeModRejection(reasonText)) {
+            if (isGenericDisconnectDuringLogin(client) && looksLikeBareLoginDrop(reasonText)) {
                 ProblemLog.warn(
                         SteamBridgeMod.LOG,
                         LOG_LIMITER,
@@ -152,6 +152,7 @@ public class SteamClientEvents {
         if (event.phase != TickEvent.Phase.END) return;
 
         Minecraft mc = Minecraft.getInstance();
+        steambridge.steam.SteamTransport.tickPendingLogin();
         processDeferredNetworkTeardown(mc);
 
         SteamClient client = SteamManager.getInstance().getActiveClient();
@@ -444,7 +445,27 @@ public class SteamClientEvents {
             // If the Steam channel is open, prefer not to tear it down for an empty reason.
             return client.isSteamChannelOpen();
         }
-        return isNetworkishDisconnectReason(reason);
+        return isResolveFailure(reason);
+    }
+
+    private static boolean isResolveFailure(String reasonLower) {
+        return reasonLower.contains("unknown host")
+                || reasonLower.contains("неизв")
+                || reasonLower.contains("cannot_resolve")
+                || reasonLower.contains("cannot resolve")
+                || reasonLower.contains("server.invalid");
+    }
+
+    /** server dropped login without a readable reason, detailed mod lists stay as is */
+    private static boolean looksLikeBareLoginDrop(String reasonText) {
+        String reason = reasonText != null ? reasonText.toLowerCase(Locale.ROOT) : "";
+        if (looksLikeModRejection(reason)) return false;
+        return reason.isEmpty()
+                || reason.contains("connection reset")
+                || reason.contains("end of stream")
+                || reason.contains("connection closed")
+                || reason.contains("disconnect.genericreason")
+                || reason.equals("disconnected");
     }
 
     private static boolean isNetworkishDisconnectReason(String reasonLower) {

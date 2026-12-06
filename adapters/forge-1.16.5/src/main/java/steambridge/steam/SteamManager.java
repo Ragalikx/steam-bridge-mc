@@ -40,6 +40,8 @@ public final class SteamManager extends SteamRuntime<SteamClient, SteamServer> {
                 "SteamManager-warn-1",
                 "[SteamManager] Steam shutdown signal received - scheduling graceful disconnect.");
 
+        final boolean wasClient = activeClient != null;
+        final boolean wasHost = activeServer != null && activeServer.isRunning();
         running.set(false);
         signalReceiveWake();
 
@@ -49,8 +51,6 @@ public final class SteamManager extends SteamRuntime<SteamClient, SteamServer> {
                     () -> {
                         if (jniGate != generation) return;
                         try {
-                            boolean wasClient = activeClient != null;
-                            boolean wasHost = activeServer != null && activeServer.isRunning();
 
                             SteamClient client = activeClient;
                             if (client != null) client.disconnect();

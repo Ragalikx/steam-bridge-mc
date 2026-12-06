@@ -11,4 +11,6 @@ public interface SteamGameClient extends GameAttemptOwner {
             int handle, long steamId, SteamConnectionStatus status, int oldState);
 
     void onLocalBridgeClosed(int handle, String reason);
+
+    default void onPeerCloseDrained(int handle) {}
 }

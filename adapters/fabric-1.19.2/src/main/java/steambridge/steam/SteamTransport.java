@@ -97,6 +97,8 @@ public final class SteamTransport {
         LoopbackBridge bridge = new LoopbackBridge(conn, SteamManager.getInstance());
         SteamManager.getInstance().registerLoopback(conn, bridge);
 
+        final java.util.concurrent.atomic.AtomicBoolean accepted =
+                new java.util.concurrent.atomic.AtomicBoolean();
         io.netty.bootstrap.ServerBootstrap b = new io.netty.bootstrap.ServerBootstrap();
         b.group(NIO_GROUP)
                 .channel(NioServerSocketChannel.class)
@@ -106,6 +108,10 @@ public final class SteamTransport {
                             @Override
                             protected void initChannel(SocketChannel ch) {
                                 ch.parent().close(); // One client only
+                                if (!accepted.compareAndSet(false, true)) {
+                                    ch.close();
+                                    return;
+                                }
                                 ch.pipeline().addLast("bridge", bridge);
                             }
                         });

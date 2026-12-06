@@ -98,6 +98,8 @@ public final class SteamTransport {
         LoopbackBridge bridge = new LoopbackBridge(conn, SteamManager.getInstance());
         SteamManager.getInstance().registerLoopback(conn, bridge);
 
+        final java.util.concurrent.atomic.AtomicBoolean accepted =
+                new java.util.concurrent.atomic.AtomicBoolean();
         io.netty.bootstrap.ServerBootstrap b = new io.netty.bootstrap.ServerBootstrap();
         b.group(NIO_GROUP)
                 .channel(NioServerSocketChannel.class)
@@ -107,6 +109,10 @@ public final class SteamTransport {
                             @Override
                             protected void initChannel(SocketChannel ch) {
                                 ch.parent().close(); // One client only
+                                if (!accepted.compareAndSet(false, true)) {
+                                    ch.close();
+                                    return;
+                                }
                                 ch.pipeline().addLast("bridge", bridge);
                             }
                         });
@@ -180,21 +186,8 @@ public final class SteamTransport {
                     new ServerboundHelloPacket(
                             mc.getUser().getName(), mc.getUser().getProfileId()));
 
-            // pendingConnection makes Minecraft.tick() call connection.tick() each game tick,
-            // which drives TickablePacketListeners during the login/config phase and fires
-            // handleDisconnection() if the channel closes. Field is private; use reflection.
-            try {
-                java.lang.reflect.Field f = Minecraft.class.getDeclaredField("pendingConnection");
-                f.setAccessible(true);
-                f.set(mc, connection);
-            } catch (Exception e) {
-                ProblemLog.warn(
-                        SteamBridgeMod.LOG,
-                        LOG_LIMITER,
-                        "SteamTransport-warn-1",
-                        "[LoopbackBridge][Client] Could not set pendingConnection: {}",
-                        e.getMessage());
-            }
+            // pendingConnection makes Minecraft.tick() tick the login connection
+            ((steambridge.mixin.MinecraftAccessor) (Object) mc).setPendingConnection(connection);
 
             SteamBridgeMod.LOG.debug(
                     "[LoopbackBridge][Client] Connected to loopback proxy. proxyPort={} conn={}"

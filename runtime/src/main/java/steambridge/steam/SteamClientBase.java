@@ -263,8 +263,13 @@ public abstract class SteamClientBase<T> implements SteamGameClient {
 
             error = i18n(error, error);
 
+            String message = i18n("steambridge.status.fail_closed", "Steam connection closed: ") + error;
             if (alive.get()) {
-                fail(i18n("steambridge.status.fail_closed", "Steam connection closed: ") + error);
+                if (runtime().isPeerClosing(connection)) {
+                    pendingCloseMessage = message;
+                    return;
+                }
+                fail(message);
             }
         }
     }
@@ -476,6 +481,13 @@ public abstract class SteamClientBase<T> implements SteamGameClient {
 
     protected final boolean isAttemptActive() {
         return alive.get() && !attempt.isCancelled() && runtime().getActiveClient() == this;
+    }
+
+    private volatile String pendingCloseMessage;
+
+    public void onPeerCloseDrained(int connection) {
+        String message = pendingCloseMessage;
+        if (message != null && connection == connectionHandle && isAttemptActive()) fail(message);
     }
 
     public void onLocalBridgeClosed(int connection, String reason) {

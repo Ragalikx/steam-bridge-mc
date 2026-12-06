@@ -179,6 +179,7 @@ public class ClientProxy extends CommonProxy {
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
             Minecraft mc = Minecraft.getMinecraft();
+            steambridge.steam.SteamTransport.tickPendingLogin();
             processDeferredNetworkTeardown(mc);
             SteamClient client = SteamManager.getInstance().getActiveClient();
             if (client != null
@@ -428,12 +429,13 @@ public class ClientProxy extends CommonProxy {
                                 + " dim={}",
                         mc.player.dimension);
             } else if (--deferredClientDisconnectTicks <= 0) {
-                deferredClientDisconnectTicks = TRANSIENT_DISCONNECT_GRACE_TICKS;
+                deferredClientDisconnectTicks = -1;
                 SteamBridgeMod.LOG.debug(
-                        "[SteamBridge] Still waiting on transient Steam client disconnect."
-                                + " screen={} channelOpen={}",
+                        "[SteamBridge] Transient disconnect grace window expired; tearing down"
+                                + " Steam client. screen={} channelOpen={}",
                         screenName(mc.currentScreen),
                         client.isSteamChannelOpen());
+                client.disconnect();
             }
         }
 

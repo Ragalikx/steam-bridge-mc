@@ -45,6 +45,8 @@ public final class SteamManager extends SteamRuntime<SteamClient, SteamServer> {
             SteamBridgeMod.LOG.debug("[SteamManager] Steam shutdown signal received.");
         }
 
+        final boolean wasClient = activeClient != null;
+        final boolean wasHost = activeServer != null && activeServer.isRunning();
         running.set(false);
         signalReceiveWake();
 
@@ -54,8 +56,6 @@ public final class SteamManager extends SteamRuntime<SteamClient, SteamServer> {
                     () -> {
                         if (jniGate != generation) return;
                         try {
-                            boolean wasClient = activeClient != null;
-                            boolean wasHost = activeServer != null && activeServer.isRunning();
 
                             SteamClient client = activeClient;
                             if (client != null) client.disconnect();
@@ -64,7 +64,7 @@ public final class SteamManager extends SteamRuntime<SteamClient, SteamServer> {
 
                             if (wasClient && mc.level != null) {
 
-                                mc.setScreen(
+                                mc.disconnect(
                                         new net.minecraft.client.gui.screens.DisconnectedScreen(
                                                 new net.minecraft.client.gui.screens.TitleScreen(),
                                                 net.minecraft.network.chat.Component.translatable(
