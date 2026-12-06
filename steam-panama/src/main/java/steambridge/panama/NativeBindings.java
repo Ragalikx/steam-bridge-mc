@@ -9,6 +9,7 @@ import java.util.Map;
 
 final class NativeBindings {
     static final FunctionDescriptor STATUS_CALLBACK = FunctionDescriptor.ofVoid(ADDRESS);
+    static final FunctionDescriptor DEBUG_OUTPUT = FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS);
     private static final Map<String, FunctionDescriptor> DESCRIPTORS = create();
 
     private NativeBindings() {}
@@ -187,6 +188,13 @@ final class NativeBindings {
                 JAVA_INT,
                 JAVA_INT,
                 JAVA_LONG,
+                JAVA_INT,
+                ADDRESS);
+        bind(
+                bindings,
+                "SteamAPI_ISteamNetworkingUtils_SetDebugOutputFunction",
+                null,
+                ADDRESS,
                 JAVA_INT,
                 ADDRESS);
         bind(bindings, "SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess", null, ADDRESS);

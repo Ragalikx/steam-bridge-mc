@@ -59,6 +59,10 @@ public final class SteamAPI {
         shutdownListener = shutdown;
     }
 
+    public static FunctionDescriptor debugOutputCallback() {
+        return NativeBindings.DEBUG_OUTPUT;
+    }
+
     public static FunctionDescriptor connectionStatusCallback() {
         return NativeBindings.STATUS_CALLBACK;
     }

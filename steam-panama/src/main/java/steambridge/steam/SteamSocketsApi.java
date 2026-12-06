@@ -98,6 +98,54 @@ public final class SteamSocketsApi {
         }
     }
 
+    // k_ESteamNetworkingConfig_LogLevel_P2PRendezvous, k_ESteamNetworkingSocketsDebugOutputType_Verbose
+    private static final int CONFIG_LOG_P2P_RENDEZVOUS = 17;
+    private static final int DEBUG_OUTPUT_VERBOSE = 6;
+    private static final org.apache.logging.log4j.Logger P2P_LOG =
+            org.apache.logging.log4j.LogManager.getLogger("steambridge");
+    private static MemorySegment debugStub;
+
+    /** steam can call this from any thread and even after shutdown, so the stub lives forever */
+    private static synchronized MemorySegment debugStub() throws ReflectiveOperationException {
+        if (debugStub == null) {
+            var target =
+                    MethodHandles.lookup()
+                            .findStatic(
+                                    SteamSocketsApi.class,
+                                    "onDebugOutput",
+                                    MethodType.methodType(
+                                            void.class, int.class, MemorySegment.class));
+            debugStub =
+                    Linker.nativeLinker()
+                            .upcallStub(target, SteamAPI.debugOutputCallback(), Arena.global());
+        }
+        return debugStub;
+    }
+
+    private static void onDebugOutput(int type, MemorySegment message) {
+        try {
+            if (message.address() == 0) return;
+            P2P_LOG.info(
+                    "[SteamP2P] {}",
+                    steambridge.core.LogText.safe(message.reinterpret(4096).getString(0)).trim());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void enableP2PDebugLog() {
+        try {
+            config(CONFIG_LOG_P2P_RENDEZVOUS, DEBUG_OUTPUT_VERBOSE);
+            SteamAPI.call(
+                    "SteamAPI_ISteamNetworkingUtils_SetDebugOutputFunction",
+                    null,
+                    utils,
+                    DEBUG_OUTPUT_VERBOSE,
+                    debugStub());
+        } catch (RuntimeException | LinkageError | ReflectiveOperationException failure) {
+            P2P_LOG.warn("Steam P2P debug log unavailable: {}", failure.toString());
+        }
+    }
+
     private void onStatus(MemorySegment pointer) {
         try {
             ConnectionStatusHandler target = callback;
@@ -442,6 +490,7 @@ public final class SteamSocketsApi {
             config(CONFIG_ICE_ENABLE, ICE_ENABLED_TYPES);
             config(CONFIG_ICE_PENALTY, 0);
             config(CONFIG_SDR_PENALTY, 25);
+            enableP2PDebugLog();
         }
     }
 
