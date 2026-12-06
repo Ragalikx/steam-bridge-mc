@@ -44,4 +44,18 @@ public final class SteamServer extends SteamServerBase {
     public void start() {
         startHost();
     }
+
+    @Override
+    protected boolean disconnectMinecraftPlayer(String minecraftName, String reasonKey) {
+        net.minecraft.client.server.IntegratedServer server =
+                net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+        if (server == null) return false;
+        server.execute(
+                () -> {
+                    var player = server.getPlayerList().getPlayerByName(minecraftName);
+                    if (player != null && player.connection != null)
+                        player.connection.disconnect(net.minecraft.network.chat.Component.translatable(reasonKey));
+                });
+        return true;
+    }
 }

@@ -106,6 +106,11 @@ public class VanillaGuiIntegration {
     /** GuiConnecting.previousGuiScreen (SRG field_146374_i). */
     private static Field fConnectingPreviousScreen;
 
+    /** GuiConnecting.cancel / networkManager (SRG field_146373_h / field_146371_g). */
+    private static Field fConnectingCancel;
+
+    private static Field fConnectingNetworkManager;
+
     static {
         fAddServerData = resolveField(GuiScreenAddServer.class, "serverData", "field_146311_h");
         fAddServerIpField =
@@ -117,6 +122,27 @@ public class VanillaGuiIntegration {
                 resolveField(GuiShareToLan.class, "allowCommands", "field_146600_i");
         fConnectingPreviousScreen =
                 resolveField(GuiConnecting.class, "previousGuiScreen", "field_146374_i");
+        fConnectingCancel = resolveField(GuiConnecting.class, "cancel", "field_146373_h");
+        fConnectingNetworkManager =
+                resolveField(GuiConnecting.class, "networkManager", "field_146371_g");
+    }
+
+    /** stops the vanilla connector thread so its dns error cant replace our screen */
+    private static void abortVanillaConnect(GuiConnecting screen) {
+        try {
+            if (fConnectingCancel != null) fConnectingCancel.setBoolean(screen, true);
+            if (fConnectingNetworkManager != null) {
+                net.minecraft.network.NetworkManager nm =
+                        (net.minecraft.network.NetworkManager)
+                                fConnectingNetworkManager.get(screen);
+                if (nm != null) {
+                    nm.closeChannel(new net.minecraft.util.ChatComponentText("Steam Bridge: aborted vanilla connect"));
+                    fConnectingNetworkManager.set(screen, null);
+                }
+            }
+        } catch (Exception failure) {
+            SteamBridgeMod.LOG.debug("Could not abort GuiConnecting: {}", failure.toString());
+        }
     }
 
     private static Field resolveField(Class<?> owner, String... names) {
@@ -282,14 +308,11 @@ public class VanillaGuiIntegration {
             lastSteamListFingerprint = fingerprint;
             lastSteamListMarkMs = now;
 
-            int steamIndex = 0;
             for (int i = 0; i < list.countServers(); i++) {
                 ServerData data = list.getServerData(i);
                 if (data == null) continue;
                 if (isSteamServerId(data.serverIP)) {
                     markSteamServer(data);
-                    if (i > steamIndex) list.swapServers(i, steamIndex);
-                    steamIndex++;
                 }
             }
         } catch (Exception ignored) {
@@ -389,6 +412,8 @@ public class VanillaGuiIntegration {
 
         if (next instanceof GuiConnecting) {
             ServerData serverData = mc.getCurrentServerData();
+            if (serverData != null && isSteamServerId(serverData.serverIP))
+                abortVanillaConnect((GuiConnecting) next);
             if (serverData != null && isSteamServerId(serverData.serverIP)) {
                 final String steamAddr = serverData.serverIP;
                 GuiScreen connectingParent = mc.currentScreen;

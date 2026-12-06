@@ -353,7 +353,7 @@ public abstract class SteamServerBase implements SteamGameServer {
         String steamName = displayName(steamId);
         String minecraftName = session != null ? session.minecraftName : "";
         bans().ban(worldKey, steamId, steamName, minecraftName);
-        disconnectSteamPeer(steamId, "steambridge.disconnect.banned");
+        dropPeer(steamId, minecraftName, "steambridge.disconnect.banned");
         LOG.debug(
                 "Banned: {} (steamID={}){}",
                 steambridge.core.LogText.safe(steamName),
@@ -383,7 +383,7 @@ public abstract class SteamServerBase implements SteamGameServer {
         String minecraftName = session != null ? session.minecraftName : "";
 
         kickBlockedUntilBySteamId.put(steamId, System.currentTimeMillis() + KICK_BLOCK_DURATION_MS);
-        disconnectSteamPeer(steamId, "steambridge.disconnect.kicked");
+        dropPeer(steamId, minecraftName, "steambridge.disconnect.kicked");
 
         LOG.debug(
                 "Kicked: {} (steamID={}){}",
@@ -613,6 +613,33 @@ public abstract class SteamServerBase implements SteamGameServer {
             runtime().closeConnection(connection, SteamSocketsApi.APP_CLOSE_REMOTE_ERROR, reason);
             cleanupConnection(connection, steamId);
         }
+    }
+
+    private static final java.util.concurrent.ScheduledExecutorService DROP_TIMER =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(
+                    task -> {
+                        Thread thread = new Thread(task, "SteamBridge-Kick");
+                        thread.setDaemon(true);
+                        return thread;
+                    });
+
+    /** in world players get a proper disconnect screen, steam link closes once it is sent */
+    private void dropPeer(long steamId, String minecraftName, String reason) {
+        if (minecraftName != null
+                && !minecraftName.isEmpty()
+                && disconnectMinecraftPlayer(minecraftName, reason)) {
+            DROP_TIMER.schedule(
+                    () -> executeOnClient(() -> disconnectSteamPeer(steamId, reason)),
+                    1500,
+                    java.util.concurrent.TimeUnit.MILLISECONDS);
+        } else {
+            disconnectSteamPeer(steamId, reason);
+        }
+    }
+
+    /** adapters send the vanilla disconnect packet here, returns false when not possible */
+    protected boolean disconnectMinecraftPlayer(String minecraftName, String reasonKey) {
+        return false;
     }
 
     private void closeAndCleanup(int connection, long steamID, String reason) {

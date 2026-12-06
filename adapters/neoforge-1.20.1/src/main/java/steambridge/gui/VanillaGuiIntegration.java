@@ -321,14 +321,11 @@ public final class VanillaGuiIntegration {
             lastSteamListFingerprint = fingerprint;
             lastSteamListMarkMs = now;
 
-            int steamIndex = 0;
             for (int i = 0; i < list.size(); i++) {
                 ServerData data = list.get(i);
                 if (data == null) continue;
                 if (isSteamServerId(data.ip)) {
                     markSteamServer(data);
-                    if (i > steamIndex) list.swap(i, steamIndex);
-                    steamIndex++;
                 }
             }
         } catch (Exception ignored) {

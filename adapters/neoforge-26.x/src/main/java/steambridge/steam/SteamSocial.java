@@ -31,6 +31,9 @@ import java.io.File;
  * </ul>
  */
 public final class SteamSocial {
+    private static final java.util.concurrent.atomic.AtomicLong AVATAR_GENERATION =
+            new java.util.concurrent.atomic.AtomicLong();
+
     private static final LogLimiter LOG_LIMITER = new LogLimiter(32, 30_000);
 
     private SteamSocial() {}
@@ -125,7 +128,9 @@ public final class SteamSocial {
                             pendingTexture =
                                     new DynamicTexture(() -> "Steam Bridge avatar", nativeImage);
                     Identifier loc =
-                            Identifier.fromNamespaceAndPath("steambridge", "avatar_" + steamId);
+                            Identifier.fromNamespaceAndPath(
+                                    "steambridge",
+                                    "avatar_" + steamId + "_" + AVATAR_GENERATION.incrementAndGet());
                     mc.getTextureManager().register(loc, texture);
                     registered = true;
                     String textureId = loc.toString();
