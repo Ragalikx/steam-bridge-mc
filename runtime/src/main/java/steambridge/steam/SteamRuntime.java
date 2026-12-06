@@ -72,7 +72,8 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
     protected volatile NativeCallGate jniGate = new NativeCallGate();
     private final Object connectionLock = new Object();
     private final ConnectionRegistry connectionOwners = new ConnectionRegistry();
-    private boolean openingConnection;
+    private int openingConnection;
+    private final Object earlyLock = new Object();
     private final java.util.ArrayDeque<SteamNetConnectionStatusChangedCallback> earlyStatuses =
             new java.util.ArrayDeque<SteamNetConnectionStatusChangedCallback>();
 
@@ -537,8 +538,8 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
     }
 
     private void onConnectionStatusChanged(SteamNetConnectionStatusChangedCallback event) {
-        synchronized (connectionLock) {
-            if (openingConnection) {
+        synchronized (earlyLock) {
+            if (openingConnection > 0) {
                 if (earlyStatuses.size() >= 64)
                     throw new IllegalStateException("Too many early callbacks");
                 SteamNetConnectionStatusChangedCallback copy =
@@ -553,6 +554,8 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
         dispatchConnectionStatus(event);
     }
 
+    private static final int IDENTITY_TYPE_STEAMID = 16;
+
     private void dispatchConnectionStatus(SteamNetConnectionStatusChangedCallback event) {
         SteamSocketsApi api = socketsApi;
         if (api == null) {
@@ -561,7 +564,9 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
 
         int connection = event.m_hConn;
         long remoteSteamID =
-                (long) (event.m_info.m_identityRemote.m_data[0] & 0xFF)
+                event.m_info.m_identityRemote.m_eType != IDENTITY_TYPE_STEAMID
+                        ? 0L
+                        : (long) (event.m_info.m_identityRemote.m_data[0] & 0xFF)
                         | ((long) (event.m_info.m_identityRemote.m_data[1] & 0xFF) << 8)
                         | ((long) (event.m_info.m_identityRemote.m_data[2] & 0xFF) << 16)
                         | ((long) (event.m_info.m_identityRemote.m_data[3] & 0xFF) << 24)
@@ -742,7 +747,7 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
     public int sendMessageFromByteBuf(int connection, io.netty.buffer.ByteBuf data, int len) {
         SteamSocketsApi api = socketsApi;
         return api != null
-                ? api.sendMessageFromByteBuf(connection, data, len, SteamSocketsApi.SEND_RELIABLE)
+                ? api.sendMessageFromByteBuf(connection, data, len, SteamSocketsApi.SEND_RELIABLE_NO_NAGLE)
                 : 0;
     }
 
@@ -1229,19 +1234,29 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
     public int connectP2P(SteamID remote, int port, Object owner, ConnectionRegistry.Kind kind) {
         int handle;
         java.util.ArrayList<SteamNetConnectionStatusChangedCallback> pending;
+        SteamSocketsApi api;
         synchronized (connectionLock) {
-            SteamSocketsApi api = socketsApi;
+            api = socketsApi;
             if (!running.get() || api == null) return 0;
-            openingConnection = true;
-            try {
-                handle = api.connectP2P(SteamNativeHandle.getNativeHandle(remote), port);
-            } finally {
-                openingConnection = false;
+        }
+        synchronized (earlyLock) {
+            openingConnection++;
+        }
+        try {
+            handle = api.connectP2P(SteamNativeHandle.getNativeHandle(remote), port);
+            if (handle != 0) {
+                synchronized (connectionLock) {
+                    connectionOwners.register(handle, owner, kind);
+                }
             }
-            if (handle != 0) connectionOwners.register(handle, owner, kind);
-            pending =
-                    new java.util.ArrayList<SteamNetConnectionStatusChangedCallback>(earlyStatuses);
-            earlyStatuses.clear();
+        } finally {
+            synchronized (earlyLock) {
+                openingConnection--;
+                pending =
+                        new java.util.ArrayList<SteamNetConnectionStatusChangedCallback>(
+                                earlyStatuses);
+                earlyStatuses.clear();
+            }
         }
         for (SteamNetConnectionStatusChangedCallback event : pending)
             dispatchConnectionStatus(event);

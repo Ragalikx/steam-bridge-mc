@@ -245,16 +245,6 @@ public abstract class SteamServerBase implements SteamGameServer {
             cleanupConnection(connection, steamID);
             return;
         }
-        rememberConnection(connection, steamID);
-        runtime().requestUserInformation(steamID);
-
-        LOG.debug(
-                "[SteamServer] Connection callback: conn={} steamID={} state={} route={}",
-                connection,
-                steamID,
-                status.describeState(),
-                status.describeRoute());
-
         AccessDecision decision = evaluateAccess(steamID);
         if (!decision.allowed) {
             LOG.debug(
@@ -265,6 +255,17 @@ public abstract class SteamServerBase implements SteamGameServer {
             closeAndCleanup(connection, steamID, decision.reason);
             return;
         }
+
+        rememberConnection(connection, steamID);
+        runtime().requestUserInformation(steamID);
+
+        LOG.debug(
+                "[SteamServer] Connection callback: conn={} steamID={} state={} route={}",
+                connection,
+                steamID,
+                status.describeState(),
+                status.describeRoute());
+
 
         if (status.getState() == SteamSocketsApi.STATE_CONNECTING
                 || status.getState() == SteamSocketsApi.STATE_FINDING_ROUTE) {
@@ -577,6 +578,9 @@ public abstract class SteamServerBase implements SteamGameServer {
     }
 
     private AccessDecision evaluateAccess(long steamId) {
+        if (steamId == 0L) {
+            return new AccessDecision(false, "steambridge.disconnect.friends_only");
+        }
         expireKickBlocks();
         if (bans().isBanned(worldKey, steamId)) {
             return new AccessDecision(false, "steambridge.disconnect.banned");

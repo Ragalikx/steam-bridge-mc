@@ -19,7 +19,7 @@ public final class SendQueueState {
         int target =
                 sendRateBytes == 0
                         ? TransportPolicy.MAX_PENDING_RELIABLE_BYTES
-                        : sendRateBytes / 10;
+                        : sendRateBytes / 4;
         return Math.max(4096, Math.min(TransportPolicy.MAX_PENDING_RELIABLE_BYTES, target));
     }
 }

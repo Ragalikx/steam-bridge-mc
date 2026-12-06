@@ -37,6 +37,7 @@ public final class SteamOffsets {
     public static final int REALTIME_SEND_BYTES = 20;
     public static final int REALTIME_RECEIVE_BYTES = 28;
     public static final int REALTIME_QUEUE_TIME = 48;
+    public static final int REALTIME_SEND_RATE = 32;
     public static final int DISPATCH_BYTES = PLATFORM.dispatchBytes();
     public static final int DISPATCH_TYPE = 4;
     public static final int DISPATCH_PAYLOAD = 8;
@@ -61,6 +62,7 @@ public final class SteamOffsets {
     }
 
     public static final class SteamNetworkingIdentity {
+        public int m_eType;
         public final byte[] m_data = new byte[IDENTITY_DATA_BYTES];
     }
 
@@ -85,6 +87,7 @@ public final class SteamOffsets {
                 info.m_identityRemote.m_data,
                 0,
                 IDENTITY_DATA_BYTES);
+        info.m_identityRemote.m_eType = memory.get(JAVA_INT_UNALIGNED, INFO_IDENTITY);
         info.m_hListenSocket = memory.get(JAVA_INT, INFO_LISTEN);
         info.m_idPOPRemote = memory.get(JAVA_INT, INFO_POP_REMOTE);
         info.m_idPOPRelay = memory.get(JAVA_INT, INFO_POP_RELAY);

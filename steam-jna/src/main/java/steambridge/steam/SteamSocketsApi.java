@@ -433,10 +433,14 @@ public final class SteamSocketsApi {
                         if (param == null || target == null) {
                             return;
                         }
-                        SteamNetConnectionStatusChangedCallback event =
-                                new SteamNetConnectionStatusChangedCallback(param);
-                        event.read();
-                        target.onConnectionStatusChanged(event);
+                        try {
+                            SteamNetConnectionStatusChangedCallback event =
+                                    new SteamNetConnectionStatusChangedCallback(param);
+                            event.read();
+                            target.onConnectionStatusChanged(event);
+                        } catch (Throwable failure) {
+                            LOG.warn("Connection status callback failed", failure);
+                        }
                     }
                 };
         if (api.SteamAPI_ISteamNetworkingUtils_SetGlobalCallback_SteamNetConnectionStatusChanged(
@@ -582,21 +586,29 @@ public final class SteamSocketsApi {
         }
     }
 
+    private final Object voiceSendLock = new Object();
+    private NativeAllocation.Buffer voiceBuffer;
+
     private int sendBytesImpl(int connection, byte[] data, int flags) {
         if (connection == 0 || data == null || data.length == 0) return 0;
         if (data.length > QueueLimits.MAX_NATIVE_MESSAGE_BYTES)
             throw new IllegalArgumentException("Payload too large");
-        NativeAllocation.Buffer payload = sendBuffer.get();
-        if (payload.size() < data.length) {
-            sendBuffers.remove(payload);
-            payload.release();
-            payload = new NativeAllocation.Buffer(data.length);
-            sendBuffers.add(payload);
-            sendBuffer.set(payload);
+        synchronized (voiceSendLock) {
+            NativeAllocation.Buffer payload = voiceBuffer;
+            if (payload == null || payload.size() < data.length) {
+                NativeAllocation.Buffer old = payload;
+                payload = new NativeAllocation.Buffer(Math.max(65536, data.length));
+                sendBuffers.add(payload);
+                voiceBuffer = payload;
+                if (old != null) {
+                    sendBuffers.remove(old);
+                    old.release();
+                }
+            }
+            payload.write(0, data, 0, data.length);
+            return api.SteamAPI_ISteamNetworkingSockets_SendMessageToConnection(
+                    sockets, connection, payload, data.length, flags, (LongByReference) null);
         }
-        payload.write(0, data, 0, data.length);
-        return api.SteamAPI_ISteamNetworkingSockets_SendMessageToConnection(
-                sockets, connection, payload, data.length, flags, (LongByReference) null);
     }
 
     public int sendMessageFromByteBuf(
@@ -615,11 +627,12 @@ public final class SteamSocketsApi {
 
         NativeAllocation.Buffer payload = sendBuffer.get();
         if (payload.size() < len) {
-            sendBuffers.remove(payload);
-            payload.release();
+            NativeAllocation.Buffer old = payload;
             payload = new NativeAllocation.Buffer(len);
             sendBuffers.add(payload);
             sendBuffer.set(payload);
+            sendBuffers.remove(old);
+            old.release();
         }
         java.nio.ByteBuffer nioView = payload.getByteBuffer(0, len);
         nioView.clear();

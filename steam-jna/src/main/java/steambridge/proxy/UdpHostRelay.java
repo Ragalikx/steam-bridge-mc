@@ -49,9 +49,7 @@ final class UdpHostRelay {
         running = true;
         try {
             socket =
-                    new DatagramSocket(
-                            new java.net.InetSocketAddress(
-                                    proxy.resolveVoiceTarget().getAddress(), 0));
+new DatagramSocket();
         } catch (Exception e) {
             LOG.error(
                     "[UdpRelay] Failed to open socket for conn={}: {}", steamConn, e.getMessage());

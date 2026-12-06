@@ -388,7 +388,7 @@ public final class SteamSocketsApi {
                     true,
                     status.get(JAVA_INT, SteamOffsets.REALTIME_PENDING_RELIABLE),
                     status.get(JAVA_LONG, SteamOffsets.REALTIME_QUEUE_TIME),
-                    status.get(JAVA_INT, 32));
+                    status.get(JAVA_INT, SteamOffsets.REALTIME_SEND_RATE));
         }
     }
 
@@ -435,8 +435,13 @@ public final class SteamSocketsApi {
                                         0L,
                                         CONFIG_TYPE_STRING,
                                         text)
-                        == 0) throw new IllegalStateException("Steam rejected STUN configuration");
+                        == 0)
+                    org.apache.logging.log4j.LogManager.getLogger("steambridge")
+                            .warn("Steam rejected STUN configuration, continuing without it");
             }
+            config(CONFIG_ICE_ENABLE, ICE_ENABLED_TYPES);
+            config(CONFIG_ICE_PENALTY, 0);
+            config(CONFIG_SDR_PENALTY, 25);
         }
     }
 
@@ -446,7 +451,9 @@ public final class SteamSocketsApi {
             String selected = mode == null ? "AUTO" : mode.name();
             config(CONFIG_ICE_ENABLE, selected.equals("RELAY_ONLY") ? 0 : ICE_ENABLED_TYPES);
             config(CONFIG_ICE_PENALTY, selected.equals("RELAY_ONLY") ? 1000 : 0);
-            config(CONFIG_SDR_PENALTY, selected.equals("P2P_ONLY") ? 1000 : 0);
+            config(
+                    CONFIG_SDR_PENALTY,
+                    selected.equals("P2P_ONLY") ? 9999 : selected.equals("RELAY_ONLY") ? 0 : 25);
         }
     }
 
@@ -464,7 +471,7 @@ public final class SteamSocketsApi {
     }
 
     public static boolean isTerminalState(int state) {
-        return state >= 4 || state < 0;
+        return state == STATE_NONE || state >= 4 || state < 0;
     }
 
     public static boolean isConnectingState(int state) {

@@ -1,6 +1,8 @@
 package steambridge.core;
 
 public final class SendWindow {
+    static final int MIN_PARTIAL_BYTES = 4096;
+
     private SendQueueState state = SendQueueState.UNKNOWN;
     private boolean sampled;
     private long sampledAt;
@@ -27,7 +29,11 @@ public final class SendWindow {
     }
 
     public int limitLength(int maximum) {
-        return state.known ? Math.min(maximum, state.byteWindow()) : maximum;
+        if (!state.known) return maximum;
+        long available = (long) state.byteWindow() - state.pendingReliableBytes - submittedBytes;
+        if (available >= maximum) return maximum;
+        if (available < MIN_PARTIAL_BYTES) return Math.min(maximum, state.byteWindow());
+        return (int) available;
     }
 
     public void submitted(int length) {

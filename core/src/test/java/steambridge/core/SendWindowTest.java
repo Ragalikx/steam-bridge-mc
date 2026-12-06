@@ -67,4 +67,15 @@ public class SendWindowTest {
         backoff.reset();
         assertEquals(1, backoff.afterPoll(false));
     }
+
+    @Test
+    public void partialChunkFitsRemainingWindowInsteadOfStalling() {
+        SendWindow window = new SendWindow();
+        window.update(new SendQueueState(true, 40 * 1024, 0, 256 * 1024), 0);
+        int length = window.limitLength(QueueLimits.SEND_CHUNK_BYTES);
+        assertTrue(length > 0 && length < QueueLimits.SEND_CHUNK_BYTES);
+        assertTrue(window.permits(length));
+        window.submitted(length);
+        assertFalse(window.permits(window.limitLength(QueueLimits.SEND_CHUNK_BYTES)));
+    }
 }

@@ -12,10 +12,10 @@ public final class JsonSettings {
                 0,
                 true,
                 true,
-                "allow",
+                "kick",
                 30,
                 60,
-                "stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302");
+                "stun:stun.cloudflare.com:3478,stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302");
     }
 
     public JsonObject toJson() {
@@ -73,8 +73,8 @@ public final class JsonSettings {
 
     public static JsonSettings parse(JsonObject json, JsonSettings current) {
         int port = number(json, "virtualPort", current.virtualPort);
-        if (port < 0 || port > 65534)
-            throw new IllegalArgumentException("virtualPort must be between 0 and 65534");
+        if (port < 0 || port > 65533)
+            throw new IllegalArgumentException("virtualPort must be between 0 and 65533");
         int initial = timeout(json, "timeoutInitial", current.timeoutInitialSec);
         int connected = timeout(json, "timeoutConnected", current.timeoutConnectedSec);
         if (initial < 5 || initial > 120 || connected < 10 || connected > 300)
@@ -114,7 +114,11 @@ public final class JsonSettings {
         JsonElement value = json.get(key);
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
             throw new IllegalArgumentException(key + " must be an integer");
-        return value.getAsBigDecimal().intValueExact();
+        try {
+            return value.getAsBigDecimal().intValueExact();
+        } catch (ArithmeticException failure) {
+            throw new IllegalArgumentException(key + " must be an integer");
+        }
     }
 
     private static boolean bool(JsonObject json, String key, boolean fallback) {

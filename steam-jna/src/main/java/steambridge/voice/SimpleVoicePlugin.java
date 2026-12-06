@@ -129,7 +129,7 @@ public final class SimpleVoicePlugin implements VoicechatPlugin {
             VoiceDatagramSocket fresh = new VoiceDatagramSocket(transport, true);
             try {
                 InetAddress address =
-                        (bindAddress.isEmpty() || bindAddress.equals("*"))
+                        (bindAddress == null || bindAddress.isEmpty() || bindAddress.equals("*"))
                                 ? null
                                 : InetAddress.getByName(bindAddress);
                 fresh.bind(new InetSocketAddress(address, port));

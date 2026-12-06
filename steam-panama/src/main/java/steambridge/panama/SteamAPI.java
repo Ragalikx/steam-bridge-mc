@@ -9,8 +9,8 @@ import java.util.function.BiConsumer;
 
 public final class SteamAPI {
     private static volatile SteamLibrary library;
-    private static boolean initialized;
-    private static int pipe;
+    private static volatile boolean initialized;
+    private static volatile int pipe;
     private static volatile BiConsumer<Long, Boolean> personaListener = (id, avatar) -> {};
     private static volatile Runnable shutdownListener = () -> {};
 
@@ -63,7 +63,7 @@ public final class SteamAPI {
         return NativeBindings.STATUS_CALLBACK;
     }
 
-    public static void runCallbacks() {
+    public static synchronized void runCallbacks() {
         if (!initialized) return;
         call("SteamAPI_ManualDispatch_RunFrame", null, pipe);
         try (Arena arena = Arena.ofConfined()) {
@@ -105,22 +105,23 @@ public final class SteamAPI {
             for (int i = 0; i < SteamOffsets.INVITE_TEXT_BYTES; i++) {
                 if (text.get(JAVA_BYTE, i) == 0) {
                     inviteListener.accept(
-                            payload.get(JAVA_LONG, 0), text.asSlice(0, i + 1).getString(0));
+                            payload.get(JAVA_LONG_UNALIGNED, 0), text.asSlice(0, i + 1).getString(0));
                     break;
                 }
             }
         } else if (type == NativeConstants.CALLBACK_RICH_PRESENCE
                 && size >= SteamOffsets.RICH_PRESENCE_MIN_BYTES) {
-            presenceListener.accept(payload.get(JAVA_LONG, 0), payload.get(JAVA_INT, 8));
+            presenceListener.accept(payload.get(JAVA_LONG_UNALIGNED, 0), payload.get(JAVA_INT_UNALIGNED, 8));
         } else if (type == NativeConstants.CALLBACK_PERSONA
                 && size >= SteamOffsets.PERSONA_MIN_BYTES)
-            personaListener.accept(
-                    payload.get(JAVA_LONG, SteamOffsets.PERSONA_ID),
-                    (payload.get(JAVA_INT, SteamOffsets.PERSONA_FLAGS)
-                                    & NativeConstants.PERSONA_AVATAR)
-                            != 0);
-        else if (type == NativeConstants.CALLBACK_AVATAR && size >= SteamOffsets.AVATAR_MIN_BYTES)
-            personaListener.accept(payload.get(JAVA_LONG, SteamOffsets.AVATAR_ID), true);
+        {
+            long id = payload.get(JAVA_LONG_UNALIGNED, SteamOffsets.PERSONA_ID);
+            personaListener.accept(id, false);
+            if ((payload.get(JAVA_INT_UNALIGNED, SteamOffsets.PERSONA_FLAGS)
+                            & NativeConstants.PERSONA_AVATAR)
+                    != 0) personaListener.accept(id, true);
+        } else if (type == NativeConstants.CALLBACK_AVATAR && size >= SteamOffsets.AVATAR_MIN_BYTES)
+            personaListener.accept(payload.get(JAVA_LONG_UNALIGNED, SteamOffsets.AVATAR_ID), true);
     }
 
     public static synchronized void shutdown() {
