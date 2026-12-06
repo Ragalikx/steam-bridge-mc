@@ -15,4 +15,8 @@ public interface SteamGameServer {
             int handle, long steamId, SteamConnectionStatus status, int oldState);
 
     void onLocalBridgeClosed(int handle);
+
+    default boolean isBannedPeer(long steamId) {
+        return false;
+    }
 }

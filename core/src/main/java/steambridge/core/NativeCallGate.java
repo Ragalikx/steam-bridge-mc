@@ -17,13 +17,27 @@ public final class NativeCallGate {
         return new Lease();
     }
 
+    private final java.util.concurrent.CountDownLatch stopped =
+            new java.util.concurrent.CountDownLatch(1);
+
     public void stopAndRun(Runnable cleanup) {
-        if (!stopping.compareAndSet(false, true)) return;
+        if (lock.getReadHoldCount() > 0)
+            throw new IllegalStateException("Cannot stop native gate from inside a native call");
+        if (!stopping.compareAndSet(false, true)) {
+            // second caller waits until the first one finished the cleanup
+            try {
+                stopped.await();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            return;
+        }
         lock.writeLock().lock();
         try {
             cleanup.run();
         } finally {
             lock.writeLock().unlock();
+            stopped.countDown();
         }
     }
 

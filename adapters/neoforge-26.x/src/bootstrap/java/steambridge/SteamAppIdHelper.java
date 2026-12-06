@@ -12,7 +12,6 @@ import steambridge.core.LogLimiter;
 import steambridge.core.ProblemLog;
 
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Locale;
 
@@ -47,26 +46,38 @@ public final class SteamAppIdHelper {
     }
 
     private static void writeAppIdFile(File target, String appId) {
+        java.nio.file.Path path = target.toPath();
         try {
-            if (target.exists()) {
-                String current =
-                        new String(java.nio.file.Files.readAllBytes(target.toPath())).trim();
-                if (appId.equals(current)) {
-                    return;
-                }
+            if (java.nio.file.Files.isSymbolicLink(path)) {
                 ProblemLog.warn(
                         LOG,
                         LOG_LIMITER,
-                        "SteamAppIdHelper-warn-1",
-                        "[SteamAppId] {} contains '{}', overwriting with '{}'",
-                        target.getAbsolutePath(),
-                        current,
-                        appId);
+                        "SteamAppIdHelper-warn-3",
+                        "[SteamAppId] {} is a symlink, leaving it alone",
+                        target.getAbsolutePath());
+                return;
             }
-            try (FileWriter fw = new FileWriter(target)) {
-                fw.write(appId);
+            if (java.nio.file.Files.isRegularFile(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                if (java.nio.file.Files.size(path) <= 64) {
+                    String current =
+                            new String(
+                                            java.nio.file.Files.readAllBytes(path),
+                                            java.nio.charset.StandardCharsets.US_ASCII)
+                                    .trim();
+                    if (appId.equals(current)) return;
+                    ProblemLog.warn(
+                            LOG,
+                            LOG_LIMITER,
+                            "SteamAppIdHelper-warn-1",
+                            "[SteamAppId] {} contains '{}', overwriting with '{}'",
+                            target.getAbsolutePath(),
+                            steambridge.core.LogText.safe(current),
+                            appId);
+                }
             }
-            LOG.debug("[SteamAppId] Created {} with appid={}", target.getAbsolutePath(), appId);
+            java.nio.file.Files.write(path, appId.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            LOG.debug(
+                    "[SteamAppId] Created {} with appid={}", target.getAbsolutePath(), appId);
         } catch (IOException e) {
             LOG.error(
                     "[SteamAppId] Could not write {}: {}",

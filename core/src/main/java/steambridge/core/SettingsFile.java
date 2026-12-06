@@ -19,7 +19,8 @@ import java.util.regex.Pattern;
 public final class SettingsFile {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Pattern LEGACY =
-            Pattern.compile("^(?:[BIS]:)?\\s*\"?([A-Za-z][A-Za-z0-9 ]*)\"?\\s*=\\s*(.*?)\\s*$");
+            Pattern.compile(
+                    "^(?:[BIS]:)?\"?([A-Za-z][A-Za-z0-9]*(?: [A-Za-z0-9]+)*)\"?\\s*=\\s*(.*)$");
 
     private SettingsFile() {}
 
@@ -37,7 +38,11 @@ public final class SettingsFile {
                 break;
             }
         }
-        save(json, migrated);
+        try {
+            save(json, migrated);
+        } catch (IOException failure) {
+            // keep the migrated values even if the new file cant be written
+        }
         return migrated;
     }
 
@@ -71,17 +76,19 @@ public final class SettingsFile {
                         "sameNameAsHost",
                         "timeoutInitialSec",
                         "timeoutConnectedSec",
-                        "stunServers"
+                        "timeoutInitialMs",
+                        "timeoutConnectedMs",
+                        "stunServers",
+                        "iceEnabled"
                     }) {
                 if (normalized.equals(candidate.toLowerCase(Locale.ROOT))) key = candidate;
             }
             if (normalized.equals("timeoutinitialseconds")) key = "timeoutInitialSec";
             if (normalized.equals("timeoutconnectedseconds")) key = "timeoutConnectedSec";
             if (key == null) continue;
-            String raw = matcher.group(2);
+            String raw = matcher.group(2).trim();
             if (key.equals("sameNameAsHost") || key.equals("stunServers")) {
-                if (raw.startsWith("\"")) result.add(key, new JsonParser().parse(raw));
-                else result.addProperty(key, raw);
+                result.addProperty(key, legacyString(raw));
             } else {
                 int comment = raw.indexOf('#');
                 if (comment >= 0) raw = raw.substring(0, comment).trim();
@@ -89,6 +96,23 @@ public final class SettingsFile {
             }
         }
         return result;
+    }
+
+    private static String legacyString(String raw) {
+        if (!raw.isEmpty() && (raw.charAt(0) == '"' || raw.charAt(0) == '\'')) {
+            char quote = raw.charAt(0);
+            StringBuilder value = new StringBuilder();
+            for (int i = 1; i < raw.length(); i++) {
+                char c = raw.charAt(i);
+                if (c == quote) return value.toString();
+                if (c == '\\' && quote == '"' && i + 1 < raw.length()) c = raw.charAt(++i);
+                value.append(c);
+            }
+            return value.toString();
+        }
+        // forge cfg strings are unquoted and may contain '#' only as part of a value
+        int comment = raw.indexOf(" #");
+        return (comment >= 0 ? raw.substring(0, comment) : raw).trim();
     }
 
     public static void save(Path path, JsonSettings settings) throws IOException {

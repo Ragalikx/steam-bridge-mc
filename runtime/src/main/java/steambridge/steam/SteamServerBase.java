@@ -559,6 +559,11 @@ public abstract class SteamServerBase implements SteamGameServer {
         runtime().unregisterLoopback(connection);
     }
 
+    @Override
+    public boolean isBannedPeer(long steamId) {
+        return bans().isBanned(worldKey, steamId);
+    }
+
     private AccessDecision evaluateAccess(long steamId) {
         if (steamId == 0L) {
             return new AccessDecision(false, "steambridge.disconnect.friends_only");

@@ -989,8 +989,10 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
     }
 
     private void clearPublishedInvite() {
-        publishedInvite = null;
-        publishedInviteOwner = null;
+        synchronized (inviteLock) {
+            publishedInvite = null;
+            publishedInviteOwner = null;
+        }
         try (NativeCallGate.Lease lease = acquireNativeCall()) {
             if (lease != null && steamFriends != null) steamFriends.setRichPresence("connect", "");
         } catch (RuntimeException | LinkageError failure) {
@@ -1007,6 +1009,7 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
                     || activeServer == null
                     || activeServer != publishedInviteOwner
                     || !activeServer.isRunning()
+                    || activeServer.isBannedPeer(friend)
                     || !isFriend(friend)) return false;
             return steamFriends.inviteUserToGame(SteamID.createFromNativeHandle(friend), value);
         } catch (RuntimeException | LinkageError failure) {
@@ -1050,17 +1053,19 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
     private void validateInvite(long sender, int appId) {
         PendingInvite pending = pendingInvite.get();
         if (pending == null || appId != 480 || sender != pending.target.host) return;
-        if (!pendingInvite.compareAndSet(pending, null)) return;
         try (NativeCallGate.Lease lease = acquireNativeCall()) {
             if (lease == null) return;
             String current =
                     steamFriends.getFriendRichPresence(
                             SteamID.createFromNativeHandle(sender), "connect");
-            if (System.nanoTime() - pending.started > 10_000_000_000L
-                    || !pending.target.matches(
-                            sender,
-                            steambridge.SteamBridgeConfig.settings().virtualPort,
-                            current)) {
+            boolean expired = System.nanoTime() - pending.started > 10_000_000_000L;
+            boolean matches =
+                    pending.target.matches(
+                            sender, steambridge.SteamBridgeConfig.settings().virtualPort, current);
+            // stale presence updates keep the invite alive until it matches or times out
+            if (!expired && !matches) return;
+            if (!pendingInvite.compareAndSet(pending, null)) return;
+            if (!matches) {
                 ProblemLog.warn(
                         LOG,
                         LOG_LIMITER,

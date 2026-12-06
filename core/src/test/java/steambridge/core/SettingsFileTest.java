@@ -56,4 +56,21 @@ public class SettingsFileTest {
         assertEquals(invalid, new String(Files.readAllBytes(json), StandardCharsets.UTF_8));
         assertEquals(9, migrated.virtualPort);
     }
+
+    @Test
+    public void legacyStringsSupportCommentsSingleQuotesAndExtraKeys() {
+        com.google.gson.JsonObject json =
+                SettingsFile.legacy(
+                        "sameNameAsHost = \"kick\" # no dupes\n"
+                                + "stunServers = 'stun:a.test:3478'\n"
+                                + "timeoutInitialMs = 40000\n"
+                                + "iceEnabled = false # relay only\n");
+        assertEquals("kick", json.get("sameNameAsHost").getAsString());
+        assertEquals("stun:a.test:3478", json.get("stunServers").getAsString());
+        assertEquals(40000, json.get("timeoutInitialMs").getAsInt());
+        assertFalse(json.get("iceEnabled").getAsBoolean());
+        JsonSettings parsed = JsonSettings.parse(json, JsonSettings.defaults());
+        assertEquals(40, parsed.timeoutInitialSec);
+        assertFalse(parsed.iceEnabled);
+    }
 }
