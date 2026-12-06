@@ -23,7 +23,15 @@ public class GuiSteamHostManagement extends Screen {
     private final Screen parent;
     private SteamServer server;
     private String inviteStatus = "steambridge.gui.invite";
-    private int snapshotCount = -1;
+    private String snapshotKey = "";
+
+    private String rosterKey(List<? extends Object> snaps) {
+        if (server == null || !server.isRunning()) return "stopped";
+        StringBuilder key = new StringBuilder("r");
+        for (Object snap : snaps)
+            key.append(',').append(((SteamServer.PlayerSnapshot) snap).getSteamId());
+        return key.toString();
+    }
 
     /** Live status (incl. per-player ping) is a native Steam call; poll it at most this often. */
     private static final long SNAPSHOT_REFRESH_INTERVAL_MS = 1000L;
@@ -78,6 +86,7 @@ public class GuiSteamHostManagement extends Screen {
 
     @Override
     protected void init() {
+        snapshotKey = rosterKey(snapshots());
         this.server = SteamManager.getInstance().getActiveServer();
         this.addRenderableWidget(
                 Button.builder(Component.translatable(inviteStatus), b -> chooseInviteFriend())
@@ -111,7 +120,7 @@ public class GuiSteamHostManagement extends Screen {
 
         if (server != null && server.isRunning()) {
             List<SteamServer.PlayerSnapshot> snaps = snapshots();
-            snapshotCount = snaps.size();
+            snapshotKey = rosterKey(snaps);
             int yStart = 40;
             for (int i = 0; i < snaps.size(); i++) {
                 int y = yStart + (i * 25);
@@ -121,6 +130,7 @@ public class GuiSteamHostManagement extends Screen {
                                         Component.translatable("steambridge.gui.kick"),
                                         b -> {
                                             server.kickPlayer(steamId);
+                                            lastSnapRefreshMs = 0L;
                                             this.rebuildWidgets();
                                         })
                                 .bounds(this.width / 2 + 50, y, 40, 20)
@@ -130,6 +140,7 @@ public class GuiSteamHostManagement extends Screen {
                                         Component.translatable("steambridge.gui.ban"),
                                         b -> {
                                             server.banPlayer(steamId);
+                                            lastSnapRefreshMs = 0L;
                                             this.rebuildWidgets();
                                         })
                                 .bounds(this.width / 2 + 95, y, 40, 20)
@@ -141,9 +152,9 @@ public class GuiSteamHostManagement extends Screen {
     @Override
     public void tick() {
         super.tick();
-        if (server != null && server.isRunning()) {
+        if (server != null) {
             List<SteamServer.PlayerSnapshot> snaps = snapshots();
-            if (snaps.size() != snapshotCount) {
+            if (!rosterKey(snaps).equals(snapshotKey)) {
                 this.rebuildWidgets();
             }
         }
@@ -151,7 +162,7 @@ public class GuiSteamHostManagement extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
-        super.renderBackground(g, mouseX, mouseY, partialTicks);
+        super.render(g, mouseX, mouseY, partialTicks);
         g.drawCenteredString(
                 this.font, I18n.get("steambridge.gui.management"), this.width / 2, 10, 16777215);
 
@@ -227,6 +238,5 @@ public class GuiSteamHostManagement extends Screen {
                     16733525);
         }
 
-        super.render(g, mouseX, mouseY, partialTicks);
     }
 }

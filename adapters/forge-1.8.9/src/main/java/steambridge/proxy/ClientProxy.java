@@ -24,6 +24,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
+import steambridge.SteamBridgeConfig;
 import steambridge.SteamBridgeMod;
 import steambridge.core.LogLimiter;
 import steambridge.core.ProblemLog;
@@ -268,6 +269,14 @@ public class ClientProxy extends CommonProxy {
         }
 
         SocketAddress remote = player.playerNetServerHandler.getNetworkManager().getRemoteAddress();
+        if (SteamBridgeConfig.kickOnSameNameAsHost()
+                && remote instanceof InetSocketAddress
+                && player.getName()
+                        .equalsIgnoreCase(Minecraft.getMinecraft().getSession().getUsername())) {
+            player.playerNetServerHandler.kickPlayerFromServer(
+                    net.minecraft.util.StatCollector.translateToLocal("steambridge.disconnect.same_name_as_host"));
+            return;
+        }
         if (remote instanceof InetSocketAddress) {
             server.attachMinecraftPlayer((InetSocketAddress) remote, player.getName());
         }

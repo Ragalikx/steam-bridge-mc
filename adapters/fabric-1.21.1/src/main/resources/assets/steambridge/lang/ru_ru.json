@@ -21,7 +21,7 @@
   "steambridge.disconnect.kicked": "Хост временно заблокировал вас (1 мин)",
   "steambridge.disconnect.banned": "Вы заблокированы на этом сервере",
   "steambridge.disconnect.friends_only": "Хост принимает только друзей из Steam",
-  "steambridge.disconnect.mod_mismatch_hint": "Соединение закрылось во время входа Forge: скорее всего, ваши моды не совпадают с модами хоста. Установите тот же набор модов и попробуйте снова.",
+  "steambridge.disconnect.mod_mismatch_hint": "Соединение закрылось во время входа: скорее всего, ваши моды не совпадают с модами хоста. Установите тот же набор модов и попробуйте снова.",
   "steambridge.error.steam_shutdown": "Потеряна связь со Steam. Проверьте, запущен ли клиент Steam.",
   "steambridge.error.host_steam_shutdown": "Steam-мост отключился из-за ошибки клиента Steam; мультиплеер больше недоступен.",
   "steambridge.status.connecting": "Устанавливаем соединение через Steam...",

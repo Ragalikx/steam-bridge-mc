@@ -41,6 +41,7 @@ public class SteamBridgeMod {
         modBus.addListener(this::onClientSetup);
 
         // Forge event bus: client-side gameplay/GUI hooks (ported from ClientProxy).
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist != net.minecraftforge.api.distmarker.Dist.CLIENT) return;
         MinecraftForge.EVENT_BUS.register(new SteamClientEvents());
     }
 

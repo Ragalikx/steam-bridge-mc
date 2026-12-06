@@ -22,7 +22,13 @@ import java.util.List;
 public class GuiSteamBanList extends Screen {
     private final Screen parent;
     private final SteamServer server;
-    private int banCount = -1;
+    private String banKey = "";
+
+    private static String banKey(List<SteamSocial.Bans.Record> bans) {
+        StringBuilder key = new StringBuilder();
+        for (SteamSocial.Bans.Record ban : bans) key.append(ban.getSteamId()).append(',');
+        return key.toString();
+    }
 
     public GuiSteamBanList(Screen parent, SteamServer server) {
         super(new TranslationTextComponent("steambridge.gui.banned"));
@@ -53,7 +59,7 @@ public class GuiSteamBanList extends Screen {
 
         if (server != null) {
             List<SteamSocial.Bans.Record> bans = server.getBanRecords();
-            banCount = bans.size();
+            banKey = banKey(bans);
             int yStart = 40;
             ITextComponent unbanMsg = new TranslationTextComponent("steambridge.gui.unban");
             for (int i = 0; i < bans.size(); i++) {
@@ -80,7 +86,7 @@ public class GuiSteamBanList extends Screen {
         super.tick();
         if (server != null) {
             List<SteamSocial.Bans.Record> bans = server.getBanRecords();
-            if (bans.size() != banCount) {
+            if (!banKey(bans).equals(banKey)) {
                 rebuild();
             }
         }

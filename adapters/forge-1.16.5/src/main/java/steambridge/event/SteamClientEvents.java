@@ -22,6 +22,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import steambridge.SteamBridgeConfig;
 import steambridge.SteamBridgeMod;
 import steambridge.core.LogLimiter;
 import steambridge.core.ProblemLog;
@@ -199,6 +200,15 @@ public class SteamClientEvents {
         }
 
         SocketAddress remote = player.connection.connection.getRemoteAddress();
+        if (SteamBridgeConfig.kickOnSameNameAsHost()
+                && remote instanceof InetSocketAddress
+                && player.getName()
+                        .getString()
+                        .equalsIgnoreCase(Minecraft.getInstance().getUser().getName())) {
+            player.connection.disconnect(
+                    new net.minecraft.util.text.TranslationTextComponent("steambridge.disconnect.same_name_as_host"));
+            return;
+        }
         if (remote instanceof InetSocketAddress) {
             server.attachMinecraftPlayer((InetSocketAddress) remote, player.getName().getString());
         }

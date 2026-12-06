@@ -26,6 +26,7 @@ import steambridge.proxy.CommonProxy;
         modid = SteamBridgeMod.MODID,
         name = SteamBridgeMod.NAME,
         version = BuildInfo.VERSION,
+        acceptableRemoteVersions = "*",
         acceptedMinecraftVersions = "[1.7.10]")
 public class SteamBridgeMod {
 

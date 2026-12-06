@@ -33,6 +33,7 @@ public class SteamBridgeMod {
 
         modEventBus.addListener(this::onClientSetup);
 
+        if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return;
         NeoForge.EVENT_BUS.register(new SteamClientEvents());
     }
 

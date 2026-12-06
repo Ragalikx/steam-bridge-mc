@@ -26,7 +26,15 @@ public class GuiSteamHostManagement extends Screen {
     private final Screen parent;
     private SteamServer server;
     private String inviteStatus = "steambridge.gui.invite";
-    private int snapshotCount = -1;
+    private String snapshotKey = "";
+
+    private String rosterKey(List<? extends Object> snaps) {
+        if (server == null || !server.isRunning()) return "stopped";
+        StringBuilder key = new StringBuilder("r");
+        for (Object snap : snaps)
+            key.append(',').append(((SteamServer.PlayerSnapshot) snap).getSteamId());
+        return key.toString();
+    }
 
     private static final long SNAPSHOT_REFRESH_INTERVAL_MS = 1000L;
     private List<SteamServer.PlayerSnapshot> cachedSnaps = java.util.Collections.emptyList();
@@ -74,6 +82,7 @@ public class GuiSteamHostManagement extends Screen {
 
     @Override
     protected void init() {
+        snapshotKey = rosterKey(snapshots());
         this.server = SteamManager.getInstance().getActiveServer();
         this.addButton(
                 GuiButtons.create(
@@ -121,7 +130,7 @@ public class GuiSteamHostManagement extends Screen {
 
         if (server != null && server.isRunning()) {
             List<SteamServer.PlayerSnapshot> snaps = snapshots();
-            snapshotCount = snaps.size();
+            snapshotKey = rosterKey(snaps);
             int yStart = 40;
             ITextComponent kickMsg = new TranslationTextComponent("steambridge.gui.kick");
             ITextComponent banMsg = new TranslationTextComponent("steambridge.gui.ban");
@@ -137,6 +146,7 @@ public class GuiSteamHostManagement extends Screen {
                                 banMsg,
                                 b -> {
                                     server.banPlayer(steamId);
+                                            lastSnapRefreshMs = 0L;
                                     rebuild();
                                 },
                                 30,
@@ -149,6 +159,7 @@ public class GuiSteamHostManagement extends Screen {
                                 kickMsg,
                                 b -> {
                                     server.kickPlayer(steamId);
+                                            lastSnapRefreshMs = 0L;
                                     rebuild();
                                 },
                                 30,
@@ -162,9 +173,9 @@ public class GuiSteamHostManagement extends Screen {
     @Override
     public void tick() {
         super.tick();
-        if (server != null && server.isRunning()) {
+        if (server != null) {
             List<SteamServer.PlayerSnapshot> snaps = snapshots();
-            if (snaps.size() != snapshotCount) {
+            if (!rosterKey(snaps).equals(snapshotKey)) {
                 rebuild();
             }
         }

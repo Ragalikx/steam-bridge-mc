@@ -62,9 +62,12 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void init(FMLInitializationEvent event) {
+        // tick/connection/player events live on the fml bus in 1.7.10, gui events on forge bus
         MinecraftForge.EVENT_BUS.register(this);
-        // 1.7.10 EventBus has no Class/static registration. Use an instance.
-        MinecraftForge.EVENT_BUS.register(new steambridge.gui.VanillaGuiIntegration());
+        cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(this);
+        steambridge.gui.VanillaGuiIntegration gui = new steambridge.gui.VanillaGuiIntegration();
+        MinecraftForge.EVENT_BUS.register(gui);
+        cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(gui);
     }
 
     @Override
@@ -322,18 +325,17 @@ public class ClientProxy extends CommonProxy {
             return;
         }
 
-        Minecraft mc = Minecraft.getMinecraft();
-        if (SteamBridgeConfig.kickOnSameNameAsHost()
-                && mc.thePlayer != null
-                && player.getCommandSenderName()
-                        .equalsIgnoreCase(mc.thePlayer.getCommandSenderName())) {
-            player.playerNetServerHandler.kickPlayerFromServer(
-                    I18n.format("steambridge.disconnect.same_name_as_host"));
-            return;
-        }
-
         // 1.7.10: NetHandlerPlayServer.netManager (no getNetworkManager()).
         SocketAddress remote = player.playerNetServerHandler.netManager.getSocketAddress();
+        if (SteamBridgeConfig.kickOnSameNameAsHost()
+                && remote instanceof InetSocketAddress
+                && player.getCommandSenderName()
+                        .equalsIgnoreCase(Minecraft.getMinecraft().getSession().getUsername())) {
+            player.playerNetServerHandler.kickPlayerFromServer(
+                    net.minecraft.util.StatCollector.translateToLocal(
+                            "steambridge.disconnect.same_name_as_host"));
+            return;
+        }
         if (remote instanceof InetSocketAddress) {
             server.attachMinecraftPlayer((InetSocketAddress) remote, player.getCommandSenderName());
         }

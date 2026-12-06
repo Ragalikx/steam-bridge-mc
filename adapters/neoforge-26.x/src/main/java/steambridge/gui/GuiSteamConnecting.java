@@ -59,7 +59,7 @@ public class GuiSteamConnecting extends Screen {
     @Override
     public void extractRenderState(
             GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
 
         if (client != null) {
             g.centeredText(
@@ -70,7 +70,6 @@ public class GuiSteamConnecting extends Screen {
                     0xFFFFFFFF);
         }
 
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
     }
 
     /**

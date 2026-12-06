@@ -163,13 +163,12 @@ public class GuiSteamFriends extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
-        super.renderBackground(g, mouseX, mouseY, partialTicks);
+        super.render(g, mouseX, mouseY, partialTicks);
         g.drawCenteredString(
                 this.font, I18n.get("steambridge.gui.select_friend"), this.width / 2, 15, 0xFFFFFF);
 
         drawFriendPanel(g, mouseX, mouseY);
 
-        super.render(g, mouseX, mouseY, partialTicks);
     }
 
     private void drawFriendPanel(GuiGraphics g, int mouseX, int mouseY) {

@@ -19,7 +19,7 @@
   "steambridge.disconnect.kicked": "Host has temporarily blocked you (1 min)",
   "steambridge.disconnect.banned": "You are banned from this world",
   "steambridge.disconnect.friends_only": "Host accepts Steam friends only",
-  "steambridge.disconnect.mod_mismatch_hint": "Connection closed during the Forge handshake - your mods probably don't match the host's. Install the same modpack and try again.",
+  "steambridge.disconnect.mod_mismatch_hint": "Connection closed during the login handshake - your mods probably don't match the host's. Install the same modpack and try again.",
   "steambridge.error.steam_shutdown": "Lost connection to Steam. Make sure your Steam client is running.",
   "steambridge.error.host_steam_shutdown": "Steam bridge disconnected due to a Steam client error - multiplayer is no longer available.",
   "steambridge.status.connecting": "Connecting via Steam...",

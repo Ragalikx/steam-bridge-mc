@@ -58,7 +58,7 @@ public class GuiSteamConnecting extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+        super.render(g, mouseX, mouseY, partialTick);
 
         if (client != null) {
             g.drawCenteredString(
@@ -69,7 +69,6 @@ public class GuiSteamConnecting extends Screen {
                     0xFFFFFF);
         }
 
-        super.render(g, mouseX, mouseY, partialTick);
     }
 
     /**

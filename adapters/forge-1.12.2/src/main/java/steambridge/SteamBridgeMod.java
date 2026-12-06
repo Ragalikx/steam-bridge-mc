@@ -22,6 +22,7 @@ import steambridge.steam.SteamManager;
         modid = SteamBridgeMod.MODID,
         name = SteamBridgeMod.NAME,
         version = BuildInfo.VERSION,
+        acceptableRemoteVersions = "*",
         clientSideOnly = true)
 public class SteamBridgeMod {
 

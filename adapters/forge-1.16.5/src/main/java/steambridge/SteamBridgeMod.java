@@ -50,6 +50,16 @@ public class SteamBridgeMod {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         modBus.addListener(this::onClientSetup);
 
+        net.minecraftforge.fml.ModLoadingContext.get()
+                .registerExtensionPoint(
+                        net.minecraftforge.fml.ExtensionPoint.DISPLAYTEST,
+                        () ->
+                                org.apache.commons.lang3.tuple.Pair.of(
+                                        () ->
+                                                net.minecraftforge.fml.network
+                                                        .FMLNetworkConstants.IGNORESERVERONLY,
+                                        (remote, fromServer) -> true));
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist != net.minecraftforge.api.distmarker.Dist.CLIENT) return;
         MinecraftForge.EVENT_BUS.register(new SteamClientEvents());
     }
 

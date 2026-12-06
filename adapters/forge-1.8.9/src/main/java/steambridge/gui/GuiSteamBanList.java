@@ -17,7 +17,13 @@ import java.util.List;
 public class GuiSteamBanList extends GuiScreen {
     private final GuiScreen parent;
     private final SteamServer server;
-    private int banCount = -1;
+    private String banKey = "";
+
+    private static String banKey(List<SteamSocial.Bans.Record> bans) {
+        StringBuilder key = new StringBuilder();
+        for (SteamSocial.Bans.Record ban : bans) key.append(ban.getSteamId()).append(',');
+        return key.toString();
+    }
     private static final int BUTTON_BACK = 0;
 
     public GuiSteamBanList(GuiScreen parent, SteamServer server) {
@@ -49,7 +55,7 @@ public class GuiSteamBanList extends GuiScreen {
         this.buttonList.removeIf(b -> b.id >= 100);
         if (server != null) {
             List<SteamSocial.Bans.Record> bans = server.getBanRecords();
-            banCount = bans.size();
+            banKey = banKey(bans);
             int yStart = 40;
             String unbanText = net.minecraft.client.resources.I18n.format("steambridge.gui.unban");
             for (int i = 0; i < bans.size(); i++) {
@@ -72,7 +78,7 @@ public class GuiSteamBanList extends GuiScreen {
         super.updateScreen();
         if (server != null) {
             List<SteamSocial.Bans.Record> bans = server.getBanRecords();
-            if (bans.size() != banCount) {
+            if (!banKey(bans).equals(banKey)) {
                 updateBanButtons();
             }
         }

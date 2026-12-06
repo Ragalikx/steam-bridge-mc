@@ -18,7 +18,15 @@ public class GuiSteamHostManagement extends GuiScreen {
     private final GuiScreen parent;
     private SteamServer server;
     private String inviteStatus = "steambridge.gui.invite";
-    private int snapshotCount = -1;
+    private String snapshotKey = "";
+
+    private String rosterKey(List<? extends Object> snaps) {
+        if (server == null || !server.isRunning()) return "stopped";
+        StringBuilder key = new StringBuilder("r");
+        for (Object snap : snaps)
+            key.append(',').append(((SteamServer.PlayerSnapshot) snap).getSteamId());
+        return key.toString();
+    }
     private static final int BUTTON_BACK = 0;
     private static final int BUTTON_BAN_LIST = 1;
     private static final int BUTTON_DIAGNOSTICS = 2;
@@ -72,6 +80,7 @@ public class GuiSteamHostManagement extends GuiScreen {
 
     @Override
     public void initGui() {
+        snapshotKey = rosterKey(snapshots());
         this.server = SteamManager.getInstance().getActiveServer();
         this.buttonList.clear();
         this.buttonList.add(
@@ -121,7 +130,7 @@ public class GuiSteamHostManagement extends GuiScreen {
         this.buttonList.removeIf(b -> ((GuiButton) b).id >= 100);
         if (server != null && server.isRunning()) {
             List<SteamServer.PlayerSnapshot> snaps = snapshots();
-            snapshotCount = snaps.size();
+            snapshotKey = rosterKey(snaps);
             int yStart = 40;
             String kickText = net.minecraft.client.resources.I18n.format("steambridge.gui.kick");
             String banText = net.minecraft.client.resources.I18n.format("steambridge.gui.ban");
@@ -146,9 +155,9 @@ public class GuiSteamHostManagement extends GuiScreen {
     @Override
     public void updateScreen() {
         super.updateScreen();
-        if (server != null && server.isRunning()) {
+        if (server != null) {
             List<SteamServer.PlayerSnapshot> snaps = snapshots();
-            if (snaps.size() != snapshotCount) {
+            if (!rosterKey(snaps).equals(snapshotKey)) {
                 updatePlayerButtons();
             }
         }
@@ -177,16 +186,18 @@ public class GuiSteamHostManagement extends GuiScreen {
         } else if (button.id >= 100 && button.id < 200) {
             // Kick - resolve against the same cached roster the buttons were built from.
             int idx = button.id - 100;
-            List<SteamServer.PlayerSnapshot> snaps = snapshots();
+            List<SteamServer.PlayerSnapshot> snaps = cachedSnaps;
             if (idx < snaps.size()) {
                 server.kickPlayer(snaps.get(idx).getSteamId());
+                lastSnapRefreshMs = 0L;
             }
         } else if (button.id >= 200 && button.id < 300) {
             // Ban - resolve against the same cached roster the buttons were built from.
             int idx = button.id - 200;
-            List<SteamServer.PlayerSnapshot> snaps = snapshots();
+            List<SteamServer.PlayerSnapshot> snaps = cachedSnaps;
             if (idx < snaps.size()) {
                 server.banPlayer(snaps.get(idx).getSteamId());
+                lastSnapRefreshMs = 0L;
             }
         }
     }

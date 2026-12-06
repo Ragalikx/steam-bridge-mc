@@ -152,7 +152,7 @@ public class GuiSteamResync extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
-        super.renderBackground(g, mouseX, mouseY, partialTicks);
+        super.render(g, mouseX, mouseY, partialTicks);
 
         String title = "§b" + I18n.get("steambridge.gui.resync_title");
         g.drawCenteredString(this.font, title, this.width / 2, this.height / 2 - 50, 0xFFFFFF);
@@ -171,7 +171,6 @@ public class GuiSteamResync extends Screen {
                     this.font, sb.toString(), this.width / 2, this.height / 2 + 16, 0xFFFFFF);
         }
 
-        super.render(g, mouseX, mouseY, partialTicks);
     }
 
     @Override

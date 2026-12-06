@@ -40,11 +40,11 @@ steambridge.status.route_relay=Relay-маршрут знайдено, підкл
 steambridge.status.route_direct=Пряме P2P-з'єднання, підключаємось...
 steambridge.status.handshake=Входимо, синхронізація з сервером...
 steambridge.status.loading_world=Вхід прийнято, завантажуємо світ...
-steambridge.status.in_world=У грі як
+steambridge.status.in_world=У грі як 
 steambridge.status.fail_create=Steam не зміг створити з'єднання через Relay
 steambridge.status.fail_timeout=Час вийшов. Маршрут Steam не знайдено до завершення очікування
 steambridge.status.fail_proxy=Не вдалося запустити локальний проксі для підключення
-steambridge.status.fail_closed=З'єднання Steam закрито:
+steambridge.status.fail_closed=З'єднання Steam закрито: 
 
 steambridge.gui.resync_title=Steam не запущено
 steambridge.gui.resync_launching=Запускаємо Steam...

@@ -20,7 +20,13 @@ import java.util.List;
 public class GuiSteamBanList extends Screen {
     private final Screen parent;
     private final SteamServer server;
-    private int banCount = -1;
+    private String banKey = "";
+
+    private static String banKey(List<SteamSocial.Bans.Record> bans) {
+        StringBuilder key = new StringBuilder();
+        for (SteamSocial.Bans.Record ban : bans) key.append(ban.getSteamId()).append(',');
+        return key.toString();
+    }
 
     public GuiSteamBanList(Screen parent, SteamServer server) {
         super(Component.translatable("steambridge.gui.banned"));
@@ -47,7 +53,7 @@ public class GuiSteamBanList extends Screen {
 
         if (server != null) {
             List<SteamSocial.Bans.Record> bans = server.getBanRecords();
-            banCount = bans.size();
+            banKey = banKey(bans);
             int yStart = 40;
             for (int i = 0; i < bans.size(); i++) {
                 int y = yStart + (i * 25);
@@ -70,7 +76,7 @@ public class GuiSteamBanList extends Screen {
         super.tick();
         if (server != null) {
             List<SteamSocial.Bans.Record> bans = server.getBanRecords();
-            if (bans.size() != banCount) {
+            if (!banKey(bans).equals(banKey)) {
                 this.rebuildWidgets();
             }
         }
@@ -78,7 +84,7 @@ public class GuiSteamBanList extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
-        super.renderBackground(g, mouseX, mouseY, partialTicks);
+        super.render(g, mouseX, mouseY, partialTicks);
         g.drawCenteredString(
                 this.font, I18n.get("steambridge.gui.banned"), this.width / 2, 10, 16777215);
 
@@ -123,6 +129,5 @@ public class GuiSteamBanList extends Screen {
             }
         }
 
-        super.render(g, mouseX, mouseY, partialTicks);
     }
 }
