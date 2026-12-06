@@ -66,6 +66,11 @@ public final class LinuxNativeRuntime {
                                                         java.nio.charset.StandardCharsets
                                                                 .US_ASCII)));
         Files.createDirectories(directory);
+        try {
+            Files.setPosixFilePermissions(
+                    directory, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
+        } catch (UnsupportedOperationException | IOException ignored) {
+        }
         for (int i = 0; i < NAMES.length; i++) {
             Path target = directory.resolve(NAMES[i]);
             if (!Files.exists(target)) {

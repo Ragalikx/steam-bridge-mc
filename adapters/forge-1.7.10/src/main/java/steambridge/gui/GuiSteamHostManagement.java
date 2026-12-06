@@ -18,6 +18,7 @@ public class GuiSteamHostManagement extends GuiScreen {
     private final GuiScreen parent;
     private SteamServer server;
     private String inviteStatus = "steambridge.gui.invite";
+    private long inviteStatusAt;
     private String snapshotKey = "";
 
     private String rosterKey(List<? extends Object> snaps) {
@@ -66,6 +67,7 @@ public class GuiSteamHostManagement extends GuiScreen {
                                     SteamManager.getInstance().inviteFriend(Long.parseLong(id))
                                             ? "steambridge.gui.invite_sent"
                                             : "steambridge.gui.invite_failed";
+                            inviteStatusAt = System.currentTimeMillis();
                         }));
     }
 
@@ -155,6 +157,11 @@ public class GuiSteamHostManagement extends GuiScreen {
     @Override
     public void updateScreen() {
         super.updateScreen();
+        if (!"steambridge.gui.invite".equals(inviteStatus)
+                && System.currentTimeMillis() - inviteStatusAt > 3000L) {
+            inviteStatus = "steambridge.gui.invite";
+            snapshotKey = "";
+        }
         if (server != null) {
             List<SteamServer.PlayerSnapshot> snaps = snapshots();
             if (!rosterKey(snaps).equals(snapshotKey)) {
@@ -256,9 +263,9 @@ public class GuiSteamHostManagement extends GuiScreen {
                     this.drawString(
                             this.fontRendererObj,
                             snap.getSteamName()
-                                    + " ("
-                                    + snap.getMinecraftName()
-                                    + ") "
+                                    + (snap.getMinecraftName().isEmpty()
+                                            ? " "
+                                            : " (" + snap.getMinecraftName() + ") ")
                                     + pingStr
                                     + " ["
                                     + connType
@@ -284,5 +291,14 @@ public class GuiSteamHostManagement extends GuiScreen {
         }
 
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    @Override
+    protected void keyTyped(char typedChar, int keyCode) {
+        if (keyCode == 1) {
+            this.mc.displayGuiScreen(parent);
+            return;
+        }
+        super.keyTyped(typedChar, keyCode);
     }
 }

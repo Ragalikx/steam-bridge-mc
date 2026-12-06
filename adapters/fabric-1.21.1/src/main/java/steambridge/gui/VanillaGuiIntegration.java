@@ -745,7 +745,7 @@ public final class VanillaGuiIntegration {
 
     private static String worldKey(IntegratedServer srv) {
         try {
-            return srv.getWorldPath(LevelResource.ROOT).getParent().getFileName().toString();
+            return srv.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString();
         } catch (Exception e) {
             return "__default_world__";
         }

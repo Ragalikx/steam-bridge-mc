@@ -44,7 +44,7 @@ public class GuiSteamConnecting extends GuiScreen {
     @Override
     protected void actionPerformed(GuiButton button) throws IOException {
         if (button.id == 0) {
-            client.disconnect();
+            if (client != null) client.disconnect();
             this.mc.displayGuiScreen(buildServerListScreen());
         }
     }
@@ -88,7 +88,7 @@ public class GuiSteamConnecting extends GuiScreen {
     @Override
     protected void keyTyped(char character, int key) throws java.io.IOException {
         if (key == 1) {
-            client.disconnect();
+            if (client != null) client.disconnect();
             this.mc.displayGuiScreen(buildServerListScreen());
         } else super.keyTyped(character, key);
     }

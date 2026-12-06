@@ -874,7 +874,9 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
 
         SteamConnectionStatus status = api.snapshotConnection(connection);
         if (status.hasSessionState()) {
-            rememberStatus(status);
+            // only refresh known live handles, never resurrect a closed one
+            if (!status.isTerminal() && statusByConnection.containsKey(connection))
+                rememberStatus(status);
             return status;
         }
 

@@ -26,6 +26,7 @@ public class GuiSteamHostManagement extends Screen {
     private final Screen parent;
     private SteamServer server;
     private String inviteStatus = "steambridge.gui.invite";
+    private long inviteStatusAt;
     private String snapshotKey = "";
 
     private String rosterKey(List<? extends Object> snaps) {
@@ -63,6 +64,7 @@ public class GuiSteamHostManagement extends Screen {
                                     SteamManager.getInstance().inviteFriend(Long.parseLong(id))
                                             ? "steambridge.gui.invite_sent"
                                             : "steambridge.gui.invite_failed";
+                            inviteStatusAt = System.currentTimeMillis();
                         }));
     }
 
@@ -174,6 +176,11 @@ public class GuiSteamHostManagement extends Screen {
     @Override
     public void tick() {
         super.tick();
+        if (!"steambridge.gui.invite".equals(inviteStatus)
+                && System.currentTimeMillis() - inviteStatusAt > 3000L) {
+            inviteStatus = "steambridge.gui.invite";
+            snapshotKey = "";
+        }
         if (server != null) {
             List<SteamServer.PlayerSnapshot> snaps = snapshots();
             if (!rosterKey(snaps).equals(snapshotKey)) {
@@ -238,9 +245,9 @@ public class GuiSteamHostManagement extends Screen {
                             poseStack,
                             this.font,
                             snap.getSteamName()
-                                    + " ("
-                                    + snap.getMinecraftName()
-                                    + ") "
+                                    + (snap.getMinecraftName().isEmpty()
+                                            ? " "
+                                            : " (" + snap.getMinecraftName() + ") ")
                                     + pingStr
                                     + " ["
                                     + connType
@@ -268,5 +275,10 @@ public class GuiSteamHostManagement extends Screen {
         }
 
         super.render(poseStack, mouseX, mouseY, partialTicks);
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.setScreen(parent);
     }
 }

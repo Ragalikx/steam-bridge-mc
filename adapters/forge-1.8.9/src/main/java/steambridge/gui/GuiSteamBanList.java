@@ -147,4 +147,13 @@ public class GuiSteamBanList extends GuiScreen {
 
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
+
+    @Override
+    protected void keyTyped(char typedChar, int keyCode) throws java.io.IOException {
+        if (keyCode == 1) {
+            this.mc.displayGuiScreen(parent);
+            return;
+        }
+        super.keyTyped(typedChar, keyCode);
+    }
 }

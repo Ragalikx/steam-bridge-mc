@@ -128,6 +128,10 @@ public class GuiSteamFriends extends GuiScreen {
 
     @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
+        if (keyCode == 1) {
+            this.mc.displayGuiScreen(parent);
+            return;
+        }
         if (searchField.textboxKeyTyped(typedChar, keyCode)) {
             updateFilter();
         } else {

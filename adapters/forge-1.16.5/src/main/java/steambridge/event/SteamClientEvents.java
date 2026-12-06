@@ -328,7 +328,7 @@ public class SteamClientEvents {
 
     private static String worldFolderName(IntegratedServer srv) {
         try {
-            return srv.getWorldPath(FolderName.ROOT).getParent().getFileName().toString();
+            return srv.getWorldPath(FolderName.ROOT).toAbsolutePath().normalize().getFileName().toString();
         } catch (Throwable t) {
             return null;
         }

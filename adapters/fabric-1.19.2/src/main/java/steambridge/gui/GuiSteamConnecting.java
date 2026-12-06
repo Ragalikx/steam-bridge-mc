@@ -36,7 +36,7 @@ public class GuiSteamConnecting extends Screen {
                         this.height / 4 + 120 + 12,
                         Component.translatable("gui.cancel"),
                         b -> {
-                            client.disconnect();
+                            if (client != null) client.disconnect();
                             this.minecraft.setScreen(buildServerListScreen());
                         },
                         100,
@@ -86,7 +86,7 @@ public class GuiSteamConnecting extends Screen {
 
     @Override
     public void onClose() {
-        client.disconnect();
+        if (client != null) client.disconnect();
         this.minecraft.setScreen(buildServerListScreen());
     }
 }

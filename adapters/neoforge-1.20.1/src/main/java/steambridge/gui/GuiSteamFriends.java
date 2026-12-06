@@ -241,4 +241,9 @@ public class GuiSteamFriends extends Screen {
         if (targetField != null) targetField.setValue(steamIdStr);
         Minecraft.getInstance().setScreen(parent);
     }
+
+    @Override
+    public void onClose() {
+        this.minecraft.setScreen(parent);
+    }
 }

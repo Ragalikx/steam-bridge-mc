@@ -145,4 +145,9 @@ public class GuiSteamBanList extends Screen {
 
         super.render(matrixStack, mouseX, mouseY, partialTicks);
     }
+
+    @Override
+    public void onClose() {
+        this.minecraft.setScreen(parent);
+    }
 }

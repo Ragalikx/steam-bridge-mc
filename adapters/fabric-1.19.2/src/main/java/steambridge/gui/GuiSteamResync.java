@@ -130,7 +130,8 @@ public class GuiSteamResync extends Screen {
                 Minecraft.getInstance()
                         .execute(
                                 () -> {
-                                    if (onSteamReady != null) onSteamReady.run();
+                                    if (onSteamReady != null && Minecraft.getInstance().screen == GuiSteamResync.this)
+                                        onSteamReady.run();
                                 });
                 return;
             }
@@ -180,5 +181,10 @@ public class GuiSteamResync extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.setScreen(parent);
     }
 }

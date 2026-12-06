@@ -33,7 +33,7 @@ public class GuiSteamConnecting extends Screen {
                 Button.builder(
                                 Component.translatable("gui.cancel"),
                                 b -> {
-                                    client.disconnect();
+                                    if (client != null) client.disconnect();
                                     this.minecraft.setScreen(buildServerListScreen());
                                 })
                         .bounds(this.width / 2 - 100, this.height / 4 + 120 + 12, 200, 20)
@@ -82,7 +82,7 @@ public class GuiSteamConnecting extends Screen {
 
     @Override
     public void onClose() {
-        client.disconnect();
+        if (client != null) client.disconnect();
         this.minecraft.setScreen(buildServerListScreen());
     }
 }

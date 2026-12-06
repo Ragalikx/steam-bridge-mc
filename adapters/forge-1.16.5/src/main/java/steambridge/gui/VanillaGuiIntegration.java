@@ -792,7 +792,7 @@ public final class VanillaGuiIntegration {
     /** World folder name - used as the stable per-world settings/ban key. */
     private static String worldKey(IntegratedServer srv) {
         try {
-            return srv.getWorldPath(FolderName.ROOT).getParent().getFileName().toString();
+            return srv.getWorldPath(FolderName.ROOT).toAbsolutePath().normalize().getFileName().toString();
         } catch (Exception e) {
             return "__default_world__";
         }

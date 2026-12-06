@@ -659,7 +659,7 @@ public final class VanillaGuiIntegration {
                             "[SteamHost] Failed to launch Steam: {}",
                             e.getMessage());
                 }
-                mc.player.displayClientMessage(
+                if (mc.player != null) mc.player.displayClientMessage(
                         Component.translatable("steambridge.gui.host_steam_launching")
                                 .withStyle(ChatFormatting.YELLOW),
                         false);
@@ -682,7 +682,7 @@ public final class VanillaGuiIntegration {
         boolean published = srv.isPublished() || srv.publishServer(gameType, commands, port);
         if (!published) {
             if (mc.player != null) {
-                mc.player.displayClientMessage(
+                if (mc.player != null) mc.player.displayClientMessage(
                         Component.translatable("steambridge.gui.host_failed")
                                 .withStyle(ChatFormatting.RED),
                         false);
@@ -698,13 +698,13 @@ public final class VanillaGuiIntegration {
         server.start();
 
         if (server.isRunning()) {
-            mc.player.displayClientMessage(
+            if (mc.player != null) mc.player.displayClientMessage(
                     Component.translatable("steambridge.gui.host_started")
                             .withStyle(ChatFormatting.GREEN),
                     false);
             mc.setScreen(null);
         } else {
-            mc.player.displayClientMessage(
+            if (mc.player != null) mc.player.displayClientMessage(
                     Component.translatable("steambridge.gui.host_failed")
                             .withStyle(ChatFormatting.RED),
                     false);
@@ -754,7 +754,7 @@ public final class VanillaGuiIntegration {
 
     private static String worldKey(IntegratedServer srv) {
         try {
-            return srv.getWorldPath(LevelResource.ROOT).getParent().getFileName().toString();
+            return srv.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString();
         } catch (Exception e) {
             return "__default_world__";
         }

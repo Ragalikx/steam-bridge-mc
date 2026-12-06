@@ -489,7 +489,8 @@ public final class SteamUdpProxy implements steambridge.core.VoiceTransport {
             return;
         }
         try {
-            InetAddress loopback = InetAddress.getLoopbackAddress();
+            // voice mods talk to 127.0.0.1, ::1 here breaks source checks under preferIPv6
+            InetAddress loopback = InetAddress.getByAddress(new byte[] {127, 0, 0, 1});
             int port = serverVoicePort > 0 ? serverVoicePort : DEFAULT_VOICE_PORT;
             clientVoicePacketsIn.incrementAndGet();
             impl.receiveVoice(data, loopback, port);

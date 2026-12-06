@@ -125,7 +125,9 @@ public class GuiSteamResync extends GuiScreen {
                 net.minecraft.client.Minecraft.getMinecraft()
                         .addScheduledTask(
                                 () -> {
-                                    if (onSteamReady != null) onSteamReady.run();
+                                    if (onSteamReady != null && net.minecraft.client.Minecraft.getMinecraft().currentScreen
+                                                    == GuiSteamResync.this)
+                                        onSteamReady.run();
                                 });
                 return;
             }
@@ -181,5 +183,14 @@ public class GuiSteamResync extends GuiScreen {
     @Override
     public boolean doesGuiPauseGame() {
         return false;
+    }
+
+    @Override
+    protected void keyTyped(char typedChar, int keyCode) throws java.io.IOException {
+        if (keyCode == 1) {
+            this.mc.displayGuiScreen(parent);
+            return;
+        }
+        super.keyTyped(typedChar, keyCode);
     }
 }

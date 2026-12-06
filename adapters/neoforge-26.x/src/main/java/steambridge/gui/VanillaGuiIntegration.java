@@ -772,7 +772,7 @@ public final class VanillaGuiIntegration {
                             "[SteamHost] Failed to launch Steam: {}",
                             e.getMessage());
                 }
-                mc.player.sendSystemMessage(
+                if (mc.player != null) mc.player.sendSystemMessage(
                         Component.translatable("steambridge.gui.host_steam_launching")
                                 .withStyle(ChatFormatting.YELLOW));
                 return;
@@ -793,7 +793,7 @@ public final class VanillaGuiIntegration {
                         : HttpUtil.getAvailablePort();
         boolean published = srv.isPublished() || publishSteamLan(srv, gameType, commands, port);
         if (!published) {
-            mc.player.sendSystemMessage(
+            if (mc.player != null) mc.player.sendSystemMessage(
                     Component.translatable("steambridge.gui.host_failed")
                             .withStyle(ChatFormatting.RED));
             return;
@@ -806,12 +806,12 @@ public final class VanillaGuiIntegration {
         server.start();
 
         if (server.isRunning()) {
-            mc.player.sendSystemMessage(
+            if (mc.player != null) mc.player.sendSystemMessage(
                     Component.translatable("steambridge.gui.host_started")
                             .withStyle(ChatFormatting.GREEN));
             mc.setScreen(null);
         } else {
-            mc.player.sendSystemMessage(
+            if (mc.player != null) mc.player.sendSystemMessage(
                     Component.translatable("steambridge.gui.host_failed")
                             .withStyle(ChatFormatting.RED));
             mc.setScreen(null);
@@ -862,7 +862,7 @@ public final class VanillaGuiIntegration {
 
     private static String worldKey(IntegratedServer srv) {
         try {
-            return srv.getWorldPath(LevelResource.ROOT).getParent().getFileName().toString();
+            return srv.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString();
         } catch (Exception e) {
             return "__default_world__";
         }

@@ -100,6 +100,8 @@ public final class SteamFriends {
     }
 
     public boolean setRichPresence(String key, String value) {
+        if (key == null) return false;
+        if (value == null) value = "";
         try (Arena arena = Arena.ofConfined()) {
             return (byte)
                             SteamAPI.call(

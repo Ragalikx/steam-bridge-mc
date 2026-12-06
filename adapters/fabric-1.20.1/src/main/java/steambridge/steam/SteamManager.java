@@ -64,7 +64,7 @@ public final class SteamManager extends SteamRuntime<SteamClient, SteamServer> {
 
                             if (wasClient && mc.level != null) {
 
-                                mc.disconnect(
+                                mc.clearLevel(
                                         new net.minecraft.client.gui.screens.DisconnectedScreen(
                                                 new net.minecraft.client.gui.screens.TitleScreen(),
                                                 net.minecraft.network.chat.Component.translatable(

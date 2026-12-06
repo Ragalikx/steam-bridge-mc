@@ -58,6 +58,11 @@ public final class NativeRuntime {
                     "Steam native resource checksum mismatch: " + platform.library());
         Path directory = cache.resolve(expected);
         Files.createDirectories(directory);
+        try {
+            Files.setPosixFilePermissions(
+                    directory, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
+        } catch (UnsupportedOperationException | IOException ignored) {
+        }
         Path target = directory.resolve(platform.library());
         if (!Files.exists(target)) {
             Path temporary = Files.createTempFile(directory, "steam-", ".tmp");
