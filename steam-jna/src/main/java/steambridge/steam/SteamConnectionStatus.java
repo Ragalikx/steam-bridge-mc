@@ -135,6 +135,24 @@ public final class SteamConnectionStatus {
         return queueTimeMicros;
     }
 
+    private volatile String remoteAddress = "";
+    private volatile String relayPop = "";
+
+    /** remote ip:port of a direct route and the relay pop code, when the backend knows them */
+    public SteamConnectionStatus attachRoute(String remoteAddress, String relayPop) {
+        this.remoteAddress = remoteAddress != null ? remoteAddress : "";
+        this.relayPop = relayPop != null ? relayPop : "";
+        return this;
+    }
+
+    public String getRemoteAddress() {
+        return remoteAddress;
+    }
+
+    public String getRelayPop() {
+        return relayPop;
+    }
+
     public String queueSummary() {
         if (!connectionActive || pingMs < 0) return "Steam: ?";
         return "Steam: "

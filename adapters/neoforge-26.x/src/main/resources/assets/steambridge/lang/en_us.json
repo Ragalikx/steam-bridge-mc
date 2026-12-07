@@ -61,5 +61,8 @@
   "steambridge.gui.diagnostics_failed": "Failed",
   "steambridge.gui.session_players": "Steam Session · %s players",
   "steambridge.gui.conn_pending": "connecting, finding route...",
-  "steambridge.gui.banned_count": "Blocked Players (%s)"
+  "steambridge.gui.banned_count": "Blocked Players (%s)",
+  "steambridge.gui.log_title": "Details & events",
+  "steambridge.gui.log_empty": "No events yet",
+  "steambridge.gui.log_select": "Select a player for details"
 }

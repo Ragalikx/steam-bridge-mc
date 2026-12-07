@@ -748,11 +748,7 @@ public final class VanillaGuiIntegration {
     private static Component sessionButtonLabel() {
         SteamServer server = SteamManager.getInstance().getActiveServer();
         int players = server != null && server.isRunning() ? server.getPlayerCount() : 0;
-        return Component.literal("\u25A0 ")
-                .withStyle(net.minecraft.ChatFormatting.GREEN)
-                .append(
-                        Component.translatable("steambridge.gui.session_players", players)
-                                .withStyle(net.minecraft.ChatFormatting.WHITE));
+        return Component.translatable("steambridge.gui.session_players", players);
     }
 
     // -- Host start ------------------------------------------------------------

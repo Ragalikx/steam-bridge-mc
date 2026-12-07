@@ -61,5 +61,8 @@
   "steambridge.gui.diagnostics_failed": "Ошибка",
   "steambridge.gui.session_players": "Steam-сессия · игроков: %s",
   "steambridge.gui.conn_pending": "подключается, ищем маршрут...",
-  "steambridge.gui.banned_count": "Заблокированные (%s)"
+  "steambridge.gui.banned_count": "Заблокированные (%s)",
+  "steambridge.gui.log_title": "Детали и события",
+  "steambridge.gui.log_empty": "Событий пока нет",
+  "steambridge.gui.log_select": "Выбери игрока, чтобы увидеть детали"
 }

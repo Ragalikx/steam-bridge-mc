@@ -61,5 +61,8 @@
   "steambridge.gui.diagnostics_failed": "Помилка",
   "steambridge.gui.session_players": "Steam-сесія · гравців: %s",
   "steambridge.gui.conn_pending": "підключається, шукаємо маршрут...",
-  "steambridge.gui.banned_count": "Заблоковані (%s)"
+  "steambridge.gui.banned_count": "Заблоковані (%s)",
+  "steambridge.gui.log_title": "Деталі та події",
+  "steambridge.gui.log_empty": "Подій поки немає",
+  "steambridge.gui.log_select": "Обери гравця, щоб побачити деталі"
 }

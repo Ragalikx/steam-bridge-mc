@@ -412,7 +412,10 @@ public final class SteamSocketsApi {
                     ready ? metrics.get(JAVA_INT, SteamOffsets.REALTIME_PING) : -1,
                     ready
                             ? Math.max(0, metrics.get(JAVA_LONG, SteamOffsets.REALTIME_QUEUE_TIME))
-                            : 0);
+                            : 0)
+                    .attachRoute(
+                            SteamOffsets.readRemoteAddress(infoMemory),
+                            SteamOffsets.popName(info.m_idPOPRelay));
         }
     }
 

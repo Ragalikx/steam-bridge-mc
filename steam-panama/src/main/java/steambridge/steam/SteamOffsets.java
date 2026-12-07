@@ -18,6 +18,8 @@ public final class SteamOffsets {
     public static final int IDENTITY_DATA_BYTES = 128;
     public static final int INFO_IDENTITY = 0;
     public static final int INFO_LISTEN = 144;
+    public static final int INFO_ADDR_REMOTE = 148;
+    public static final int INFO_ADDR_PORT = 164;
     public static final int INFO_POP_REMOTE = 168;
     public static final int INFO_POP_RELAY = 172;
     public static final int INFO_STATE = 176;
@@ -76,6 +78,37 @@ public final class SteamOffsets {
     public static final class SteamNetConnectionStatusChangedCallback {
         public int m_hConn, m_eOldState;
         public SteamNetConnectionInfo m_info;
+    }
+
+    /** SteamNetworkingIPAddr: 16 byte ipv6 (ipv4 mapped) + little endian port, "" when unset */
+    public static String readRemoteAddress(MemorySegment memory) {
+        byte[] ip = memory.asSlice(INFO_ADDR_REMOTE, 16).toArray(JAVA_BYTE);
+        int port = Short.toUnsignedInt(memory.get(JAVA_SHORT_UNALIGNED, INFO_ADDR_PORT));
+        boolean empty = true;
+        for (byte b : ip) if (b != 0) empty = false;
+        if (empty) return "";
+        boolean mapped = ip[10] == (byte) 0xFF && ip[11] == (byte) 0xFF;
+        for (int i = 0; i < 10 && mapped; i++) if (ip[i] != 0) mapped = false;
+        try {
+            java.net.InetAddress address =
+                    java.net.InetAddress.getByAddress(
+                            mapped ? java.util.Arrays.copyOfRange(ip, 12, 16) : ip);
+            String host = address.getHostAddress();
+            return (mapped ? host : "[" + host + "]") + (port != 0 ? ":" + port : "");
+        } catch (java.net.UnknownHostException impossible) {
+            return "";
+        }
+    }
+
+    /** SteamNetworkingPOPID packs up to 4 ascii chars, e.g. fra or sto2 */
+    public static String popName(int id) {
+        if (id == 0) return "";
+        StringBuilder name = new StringBuilder();
+        for (int shift = 24; shift >= 0; shift -= 8) {
+            int c = (id >>> shift) & 0xFF;
+            if (c >= 0x20 && c < 0x7F) name.append((char) c);
+        }
+        return name.toString();
     }
 
     public static SteamNetConnectionInfo readInfo(MemorySegment memory) {

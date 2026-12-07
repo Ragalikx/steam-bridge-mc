@@ -39,6 +39,87 @@ public class GuiSteamHostManagement extends Screen {
     private int scroll;
     private Button kick;
     private Button ban;
+    // kept across rebuilds and reopening the screen
+    private static String diagnosticsKey = "steambridge.gui.diagnostics";
+    private static final java.util.ArrayDeque<Object[]> EVENTS = new java.util.ArrayDeque<>();
+    private static final Map<Long, String> lastRoute = new HashMap<>();
+    private static final Map<Long, Long> lastQueueWarn = new HashMap<>();
+    private static final Map<Long, String> knownPlayers = new HashMap<>();
+    private static final long QUEUE_WARN_MS = 10_000;
+
+    private static void addEvent(String text, int color) {
+        String time = java.time.LocalTime.now().withNano(0).toString();
+        synchronized (EVENTS) {
+            EVENTS.addLast(new Object[] {time + " " + text, color});
+            while (EVENTS.size() > 100) EVENTS.removeFirst();
+        }
+    }
+
+    private static String routeLabel(SteamConnectionStatus status) {
+        if (status == null || !status.isConnectionActive()) return "";
+        if (status.isUsingRelay())
+            return "Relay"
+                    + (status.getRelayPop().isEmpty() ? "" : " " + status.getRelayPop());
+        String remote = status.getRemoteAddress();
+        String nic = steambridge.core.LocalRoute.interfaceFor(remote);
+        return "P2P"
+                + (remote.isEmpty() ? "" : " " + remote)
+                + (nic.isEmpty() ? "" : " via " + nic);
+    }
+
+    /** turns roster changes into readable log lines */
+    private void trackEvents(List<SteamServer.PlayerSnapshot> snaps) {
+        java.util.Set<Long> present = new java.util.HashSet<>();
+        long now = System.currentTimeMillis();
+        for (SteamServer.PlayerSnapshot snap : snaps) {
+            long id = snap.getSteamId();
+            present.add(id);
+            String name = snap.getSteamName();
+            if (knownPlayers.put(id, name) == null) addEvent("+ " + name, 0xFFAAAAAA);
+            SteamConnectionStatus status = snap.getConnectionStatus();
+            String route = routeLabel(status);
+            if (!route.isEmpty() && !route.equals(lastRoute.get(id))) {
+                lastRoute.put(id, route);
+                addEvent(name + ": " + route, 0xFFFFFFFF);
+                if (steambridge.core.LocalRoute.looksLikeVpn(route))
+                    addEvent("! " + name + ": traffic goes through a VPN interface", 0xFFFFFF55);
+            }
+            if (status != null && status.isConnectionActive()) {
+                boolean full =
+                        status.getQueueMicros()
+                                        >= steambridge.core.TransportPolicy.MAX_QUEUE_MICROS
+                                || status.getQueuedBytes()
+                                        >= steambridge.core.TransportPolicy
+                                                .MAX_PENDING_RELIABLE_BYTES;
+                Long warned = lastQueueWarn.get(id);
+                if (full && (warned == null || now - warned > QUEUE_WARN_MS)) {
+                    lastQueueWarn.put(id, now);
+                    addEvent(
+                            "! "
+                                    + name
+                                    + ": send queue full "
+                                    + status.getQueuedBytes() / 1024
+                                    + " KiB / "
+                                    + status.getQueueMicros() / 1000
+                                    + " ms",
+                            0xFFFF5555);
+                } else if (!full && warned != null && now - warned > QUEUE_WARN_MS) {
+                    lastQueueWarn.remove(id);
+                    addEvent(name + ": queue back to normal", 0xFF55FF55);
+                }
+            }
+        }
+        for (java.util.Iterator<Map.Entry<Long, String>> it = knownPlayers.entrySet().iterator();
+                it.hasNext(); ) {
+            Map.Entry<Long, String> entry = it.next();
+            if (!present.contains(entry.getKey())) {
+                it.remove();
+                lastRoute.remove(entry.getKey());
+                lastQueueWarn.remove(entry.getKey());
+                addEvent("- " + entry.getValue(), 0xFFAAAAAA);
+            }
+        }
+    }
 
     private List<SteamServer.PlayerSnapshot> cachedSnaps = java.util.Collections.emptyList();
     private long lastSnapRefreshMs = 0L;
@@ -67,6 +148,7 @@ public class GuiSteamHostManagement extends Screen {
         if (now - lastSnapRefreshMs >= SNAPSHOT_REFRESH_INTERVAL_MS) {
             cachedSnaps = server.getPlayerSnapshots();
             lastSnapRefreshMs = now;
+            trackEvents(cachedSnaps);
             for (SteamServer.PlayerSnapshot snap : cachedSnaps) {
                 SteamConnectionStatus status = snap.getConnectionStatus();
                 if (status == null || status.getPingMs() < 0) {
@@ -154,22 +236,27 @@ public class GuiSteamHostManagement extends Screen {
                                 .bounds(left + (BUTTON_W + 4) * 2, row1, BUTTON_W, 20)
                                 .build());
 
-        int bans = server != null ? server.getBanRecords().size() : 0;
         this.addRenderableWidget(
                 Button.builder(
-                                Component.translatable("steambridge.gui.banned_count", bans),
+                                Component.translatable("steambridge.gui.banned"),
                                 b -> this.minecraft.setScreen(new GuiSteamBanList(this, server)))
                         .bounds(left, row2, BUTTON_W, 20)
                         .build());
         this.addRenderableWidget(
                 Button.builder(
-                                Component.translatable("steambridge.gui.diagnostics"),
-                                b ->
-                                        b.setMessage(
-                                                Component.translatable(
-                                                        SteamManager.getInstance().saveDiagnostics()
-                                                                ? "steambridge.gui.diagnostics_saved"
-                                                                : "steambridge.gui.diagnostics_failed")))
+                                Component.translatable(diagnosticsKey),
+                                b -> {
+                                    diagnosticsKey =
+                                            SteamManager.getInstance().saveDiagnostics()
+                                                    ? "steambridge.gui.diagnostics_saved"
+                                                    : "steambridge.gui.diagnostics_failed";
+                                    b.setMessage(Component.translatable(diagnosticsKey));
+                                    addEvent(
+                                            I18n.get(diagnosticsKey),
+                                            diagnosticsKey.endsWith("saved")
+                                                    ? 0xFF55FF55
+                                                    : 0xFFFF5555);
+                                })
                         .bounds(left + BUTTON_W + 4, row2, BUTTON_W, 20)
                         .build());
         this.addRenderableWidget(
@@ -213,6 +300,92 @@ public class GuiSteamHostManagement extends Screen {
         return this.height - FOOTER_H - 4;
     }
 
+    private boolean hasLogPanel() {
+        return this.width - ROW_W - 30 >= 160;
+    }
+
+    private int listLeft() {
+        return hasLogPanel() ? this.width - ROW_W - 10 : this.width / 2 - ROW_W / 2;
+    }
+
+    private String fit(String text, int maxWidth) {
+        if (this.font.width(text) <= maxWidth) return text;
+        return this.font.plainSubstrByWidth(text, maxWidth - this.font.width("...")) + "...";
+    }
+
+    private void drawLogPanel(GuiGraphicsExtractor g) {
+        if (!hasLogPanel()) return;
+        int x0 = 8, x1 = listLeft() - 14, y0 = listTop() - 2, y1 = listBottom();
+        int w = x1 - x0 - 8;
+        g.fill(x0, y0, x1, y1, 0x60000000);
+        g.fill(x0, y0, x1, y0 + 1, 0x40FFFFFF);
+        int x = x0 + 4, y = y0 + 4;
+        g.text(this.font, I18n.get("steambridge.gui.log_title"), x, y, 0xFFFFFFFF);
+        y += 13;
+
+        SteamServer.PlayerSnapshot snap = selected();
+        if (snap == null) {
+            g.text(this.font, fit(I18n.get("steambridge.gui.log_select"), w), x, y, 0xFF808080);
+            y += 11;
+        } else {
+            SteamConnectionStatus status = snap.getConnectionStatus();
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            lines.add(snap.getSteamName());
+            if (status == null || !status.isConnectionActive()) {
+                lines.add("Route: " + (status == null ? "?" : status.describeState()));
+            } else if (status.isUsingRelay()) {
+                lines.add(
+                        "Route: Steam Relay"
+                                + (status.getRelayPop().isEmpty()
+                                        ? ""
+                                        : " (" + status.getRelayPop() + ")"));
+            } else {
+                String remote = status.getRemoteAddress();
+                String nic = steambridge.core.LocalRoute.interfaceFor(remote);
+                lines.add("Route: direct P2P");
+                if (!remote.isEmpty()) lines.add("Peer: " + remote);
+                lines.add("Interface: " + (nic.isEmpty() ? "?" : nic));
+            }
+            if (status != null && status.isConnectionActive()) {
+                lines.add(
+                        "Queue: "
+                                + status.getQueuedBytes() / 1024
+                                + " KiB / "
+                                + status.getQueueMicros() / 1000
+                                + " ms");
+                lines.add("Ping now: " + status.getPingMs() + " ms");
+            }
+            for (String line : lines) {
+                int color =
+                        line.startsWith("Interface")
+                                        && steambridge.core.LocalRoute.looksLikeVpn(line)
+                                ? 0xFFFFFF55
+                                : 0xFFC0C0C0;
+                g.text(this.font, fit(line, w), x, y, color);
+                y += 11;
+            }
+        }
+
+        y += 3;
+        g.fill(x0 + 2, y, x1 - 2, y + 1, 0x40FFFFFF);
+        y += 4;
+        java.util.List<Object[]> events;
+        synchronized (EVENTS) {
+            events = new java.util.ArrayList<>(EVENTS);
+        }
+        int maxLines = Math.max(0, (y1 - y - 2) / 10);
+        if (events.isEmpty()) {
+            g.text(this.font, I18n.get("steambridge.gui.log_empty"), x, y, 0xFF808080);
+            return;
+        }
+        int from = Math.max(0, events.size() - maxLines);
+        for (int i = from; i < events.size(); i++) {
+            Object[] event = events.get(i);
+            g.text(this.font, fit((String) event[0], w), x, y, (Integer) event[1]);
+            y += 10;
+        }
+    }
+
     private int visibleRows() {
         return Math.max(1, (listBottom() - listTop()) / ROW_H);
     }
@@ -230,7 +403,7 @@ public class GuiSteamHostManagement extends Screen {
         if (super.mouseClicked(event, doubleClick)) return true;
         if (event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)
             return false;
-        int left = this.width / 2 - ROW_W / 2;
+        int left = listLeft();
         if (event.x() < left || event.x() > left + ROW_W) return false;
         int row = (int) ((event.y() - listTop()) / ROW_H);
         if (event.y() < listTop() || row >= visibleRows()) return false;
@@ -270,6 +443,7 @@ public class GuiSteamHostManagement extends Screen {
     public void extractRenderState(
             GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTicks) {
         super.extractRenderState(g, mouseX, mouseY, partialTicks);
+        drawLogPanel(g);
         g.centeredText(
                 this.font, I18n.get("steambridge.gui.management"), this.width / 2, 12, 0xFFFFFFFF);
 
@@ -277,7 +451,7 @@ public class GuiSteamHostManagement extends Screen {
             g.centeredText(
                     this.font,
                     I18n.get("steambridge.gui.not_running"),
-                    this.width / 2,
+                    listLeft() + ROW_W / 2,
                     listTop() + 12,
                     0xFFFF5555);
             return;
@@ -288,13 +462,13 @@ public class GuiSteamHostManagement extends Screen {
             g.centeredText(
                     this.font,
                     I18n.get("steambridge.gui.no_players"),
-                    this.width / 2,
+                    listLeft() + ROW_W / 2,
                     listTop() + 12,
                     0xFFAAAAAA);
             return;
         }
 
-        int left = this.width / 2 - ROW_W / 2;
+        int left = listLeft();
         int rows = Math.min(visibleRows(), snaps.size() - scroll);
         for (int i = 0; i < rows; i++) {
             SteamServer.PlayerSnapshot snap = snaps.get(scroll + i);
@@ -338,8 +512,9 @@ public class GuiSteamHostManagement extends Screen {
                             ? route
                             : snap.getMinecraftName() + " · " + route;
             int textX = left + 40;
-            g.text(this.font, snap.getSteamName(), textX, y + 6, 0xFFFFFFFF);
-            g.text(this.font, detail, textX, y + 19, 0xFF808080);
+            int textW = ROW_W - 40 - 48;
+            g.text(this.font, fit(snap.getSteamName(), textW), textX, y + 6, 0xFFFFFFFF);
+            g.text(this.font, fit(detail, textW), textX, y + 19, 0xFF808080);
 
             Double ping = smoothedPing.get(snap.getSteamId());
             int right = left + ROW_W - 4;
