@@ -63,7 +63,6 @@
   "steambridge.gui.conn_pending": "подключается, ищем маршрут...",
   "steambridge.gui.banned_count": "Заблокированные (%s)",
   "steambridge.gui.log_empty": "Событий пока нет",
-  "steambridge.gui.lan_enabled_for_steam": "LAN включён для Steam. Проверь Command Access и нажми «Открыть для Steam» ещё раз.",
   "steambridge.gui.panel_session": "Сессия",
   "steambridge.gui.panel_events": "События",
   "steambridge.gui.panel_access": "Доступ: %s, маршрут: %s",

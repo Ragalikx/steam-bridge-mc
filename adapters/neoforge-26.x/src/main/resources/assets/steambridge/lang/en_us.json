@@ -63,7 +63,6 @@
   "steambridge.gui.conn_pending": "connecting, finding route...",
   "steambridge.gui.banned_count": "Blocked Players (%s)",
   "steambridge.gui.log_empty": "No events yet",
-  "steambridge.gui.lan_enabled_for_steam": "LAN is on for Steam. Check Command Access, then press Open via Steam again.",
   "steambridge.gui.panel_session": "Session",
   "steambridge.gui.panel_events": "Events",
   "steambridge.gui.panel_access": "Access: %s, route: %s",

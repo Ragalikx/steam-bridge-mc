@@ -598,34 +598,6 @@ public final class VanillaGuiIntegration {
     private static Screen lanScreen;
     private static HeaderAndFooterLayout lanLayout;
     private static Button lanApply, lanCancel, lanSteam, lanAccess, lanTransport, lanCommands;
-    private static final String SCOPE_FIELD = "wantedMultiplayerScope";
-
-    /**
-     * steam hosting publishes the lan port anyway, so on 26.3 the first press flips the vanilla
-     * LAN toggle on. then vanilla Command Access unlocks and is used as is. true = flipped, wait.
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static boolean enableLanFirst(Screen gui) {
-        try {
-            Field field = guiField(gui.getClass(), SCOPE_FIELD);
-            Object scope = field.get(gui);
-            if (!(scope instanceof Enum<?> current) || !current.name().equals("OFF")) return false;
-            field.set(gui, Enum.valueOf((Class) current.getDeclaringClass(), "LAN"));
-            gui.resize(gui.width, gui.height);
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.player != null)
-                mc.player.sendSystemMessage(
-                        Component.translatable("steambridge.gui.lan_enabled_for_steam")
-                                .withStyle(ChatFormatting.YELLOW));
-            return true;
-        } catch (NoSuchFieldException olderScreen) {
-            return false;
-        } catch (ReflectiveOperationException | RuntimeException failure) {
-            SteamBridgeMod.LOG.debug("[SteamBridge] Could not switch LAN on: {}", failure.toString());
-            return false;
-        }
-    }
-
     private static void placeSteamRow(Screen gui, int y) {
         if (lanCommands != null) {
             lanAccess.setPosition(gui.width / 2 - 155, y);
@@ -809,7 +781,6 @@ public final class VanillaGuiIntegration {
         Minecraft mc = Minecraft.getInstance();
         IntegratedServer srv = mc.getSingleplayerServer();
         if (srv == null) return;
-        if (!srv.isPublished() && enableLanFirst(gui)) return;
 
         if (!SteamManager.getInstance().isInitialized()) {
             // Try reinit first; covers the case where Steam was launched recently
