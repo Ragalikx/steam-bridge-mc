@@ -64,5 +64,7 @@
   "steambridge.gui.banned_count": "Заблокированные (%s)",
   "steambridge.gui.log_title": "Детали и события",
   "steambridge.gui.log_empty": "Событий пока нет",
-  "steambridge.gui.log_select": "Выбери игрока, чтобы увидеть детали"
+  "steambridge.gui.log_select": "Выбери игрока, чтобы увидеть детали",
+  "steambridge.gui.guest_commands_on": "Команды гостей: ВКЛ",
+  "steambridge.gui.guest_commands_off": "Команды гостей: ВЫКЛ"
 }

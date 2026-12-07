@@ -64,5 +64,7 @@
   "steambridge.gui.banned_count": "Blocked Players (%s)",
   "steambridge.gui.log_title": "Details & events",
   "steambridge.gui.log_empty": "No events yet",
-  "steambridge.gui.log_select": "Select a player for details"
+  "steambridge.gui.log_select": "Select a player for details",
+  "steambridge.gui.guest_commands_on": "Guest Commands: ON",
+  "steambridge.gui.guest_commands_off": "Guest Commands: OFF"
 }

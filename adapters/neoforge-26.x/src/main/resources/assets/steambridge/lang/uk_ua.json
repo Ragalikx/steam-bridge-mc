@@ -64,5 +64,7 @@
   "steambridge.gui.banned_count": "Заблоковані (%s)",
   "steambridge.gui.log_title": "Деталі та події",
   "steambridge.gui.log_empty": "Подій поки немає",
-  "steambridge.gui.log_select": "Обери гравця, щоб побачити деталі"
+  "steambridge.gui.log_select": "Обери гравця, щоб побачити деталі",
+  "steambridge.gui.guest_commands_on": "Команди гостей: УВІМК",
+  "steambridge.gui.guest_commands_off": "Команди гостей: ВИМК"
 }

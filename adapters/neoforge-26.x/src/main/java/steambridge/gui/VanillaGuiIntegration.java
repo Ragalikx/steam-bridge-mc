@@ -562,6 +562,36 @@ public final class VanillaGuiIntegration {
         event.addListener(access);
         event.addListener(transport);
 
+        // 26.3 greys out vanilla Command Access while LAN is off, and the steam host starts from
+        // exactly that state, so guests always got no commands. own toggle writes the same field.
+        Button commands = null;
+        Field guestField = null;
+        try {
+            guestField = guiField(gui.getClass(), GUEST_COMMANDS_FIELD);
+        } catch (NoSuchFieldException olderScreen) {
+        }
+        if (guestField != null) {
+            final Field field = guestField;
+            commands =
+                    Button.builder(
+                                    guestCommandsLabel(gui),
+                                    b -> {
+                                        try {
+                                            field.set(gui, !Boolean.TRUE.equals(field.get(gui)));
+                                        } catch (ReflectiveOperationException failure) {
+                                            SteamBridgeMod.LOG.debug(
+                                                    "[SteamBridge] Cannot toggle guest commands: {}",
+                                                    failure.toString());
+                                        }
+                                        b.setMessage(guestCommandsLabel(gui));
+                                    })
+                            .bounds(gui.width / 2 + 53, rowY, 100, 20)
+                            .build();
+            access.setWidth(100);
+            transport.setWidth(100);
+            event.addListener(commands);
+        }
+
         Button startLan = findButtonByMessage(event, "lanServer.start");
         // 26.2+ replaced "Start LAN World" with "Apply Changes" in the same footer slot.
         if (startLan == null) startLan = findButtonByMessage(event, "menu.multiplayerOptions.applyChanges");
@@ -580,6 +610,7 @@ public final class VanillaGuiIntegration {
         lanSteam = steam;
         lanAccess = access;
         lanTransport = transport;
+        lanCommands = commands;
         lanLayout = findFooterLayout(gui);
         if (lanLayout != null) {
             // Init.Post runs again on every resize while the layout object survives: grow from the
@@ -596,7 +627,29 @@ public final class VanillaGuiIntegration {
             new java.util.WeakHashMap<>();
     private static Screen lanScreen;
     private static HeaderAndFooterLayout lanLayout;
-    private static Button lanApply, lanCancel, lanSteam, lanAccess, lanTransport;
+    private static Button lanApply, lanCancel, lanSteam, lanAccess, lanTransport, lanCommands;
+    private static final String GUEST_COMMANDS_FIELD = "wantedGuestCommandAccess";
+
+    private static Component guestCommandsLabel(Screen gui) {
+        boolean on = false;
+        try {
+            on = Boolean.TRUE.equals(guiField(gui.getClass(), GUEST_COMMANDS_FIELD).get(gui));
+        } catch (ReflectiveOperationException ignored) {
+        }
+        return Component.translatable(
+                on ? "steambridge.gui.guest_commands_on" : "steambridge.gui.guest_commands_off");
+    }
+
+    private static void placeSteamRow(Screen gui, int y) {
+        if (lanCommands != null) {
+            lanAccess.setPosition(gui.width / 2 - 155, y);
+            lanTransport.setPosition(gui.width / 2 - 51, y);
+            lanCommands.setPosition(gui.width / 2 + 53, y);
+        } else {
+            lanAccess.setPosition(gui.width / 2 - 155, y);
+            lanTransport.setPosition(gui.width / 2 + 5, y);
+        }
+    }
 
     /**
      * 26.2+ builds this screen from a HeaderAndFooterLayout that re-arranges after Init.Post and
@@ -638,8 +691,7 @@ public final class VanillaGuiIntegration {
     private static void layoutShareToLan(Screen gui) {
         if (lanLayout != null) {
             int top = gui.height - lanLayout.getFooterHeight() + 4;
-            lanAccess.setPosition(gui.width / 2 - 155, top);
-            lanTransport.setPosition(gui.width / 2 + 5, top);
+            placeSteamRow(gui, top);
             placeLanFooter(gui, top + LAN_ROW);
             return;
         }
@@ -651,13 +703,13 @@ public final class VanillaGuiIntegration {
         for (GuiEventListener child : gui.children()) {
             if (!(child instanceof AbstractWidget widget) || !widget.visible) continue;
             if (widget == lanApply || widget == lanCancel || widget == lanSteam
-                    || widget == lanAccess || widget == lanTransport) continue;
+                    || widget == lanAccess || widget == lanTransport
+                    || widget == lanCommands) continue;
             int bottom = widget.getY() + widget.getHeight();
             if (bottom < bottomY - 4) contentBottom = Math.max(contentBottom, bottom);
         }
         int rowY = contentBottom + 8;
-        lanAccess.setPosition(gui.width / 2 - 155, rowY);
-        lanTransport.setPosition(gui.width / 2 + 5, rowY);
+        placeSteamRow(gui, rowY);
     }
 
     private static void placeLanFooter(Screen gui, int bottomY) {
