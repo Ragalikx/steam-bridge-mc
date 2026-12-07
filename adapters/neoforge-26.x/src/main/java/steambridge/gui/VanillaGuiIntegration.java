@@ -562,36 +562,6 @@ public final class VanillaGuiIntegration {
         event.addListener(access);
         event.addListener(transport);
 
-        // 26.3 greys out vanilla Command Access while LAN is off, and the steam host starts from
-        // exactly that state, so guests always got no commands. own toggle writes the same field.
-        Button commands = null;
-        Field guestField = null;
-        try {
-            guestField = guiField(gui.getClass(), GUEST_COMMANDS_FIELD);
-        } catch (NoSuchFieldException olderScreen) {
-        }
-        if (guestField != null) {
-            final Field field = guestField;
-            commands =
-                    Button.builder(
-                                    guestCommandsLabel(gui),
-                                    b -> {
-                                        try {
-                                            field.set(gui, !Boolean.TRUE.equals(field.get(gui)));
-                                        } catch (ReflectiveOperationException failure) {
-                                            SteamBridgeMod.LOG.debug(
-                                                    "[SteamBridge] Cannot toggle guest commands: {}",
-                                                    failure.toString());
-                                        }
-                                        b.setMessage(guestCommandsLabel(gui));
-                                    })
-                            .bounds(gui.width / 2 + 53, rowY, 100, 20)
-                            .build();
-            access.setWidth(100);
-            transport.setWidth(100);
-            event.addListener(commands);
-        }
-
         Button startLan = findButtonByMessage(event, "lanServer.start");
         // 26.2+ replaced "Start LAN World" with "Apply Changes" in the same footer slot.
         if (startLan == null) startLan = findButtonByMessage(event, "menu.multiplayerOptions.applyChanges");
@@ -610,7 +580,7 @@ public final class VanillaGuiIntegration {
         lanSteam = steam;
         lanAccess = access;
         lanTransport = transport;
-        lanCommands = commands;
+        lanCommands = null;
         lanLayout = findFooterLayout(gui);
         if (lanLayout != null) {
             // Init.Post runs again on every resize while the layout object survives: grow from the
@@ -628,16 +598,32 @@ public final class VanillaGuiIntegration {
     private static Screen lanScreen;
     private static HeaderAndFooterLayout lanLayout;
     private static Button lanApply, lanCancel, lanSteam, lanAccess, lanTransport, lanCommands;
-    private static final String GUEST_COMMANDS_FIELD = "wantedGuestCommandAccess";
+    private static final String SCOPE_FIELD = "wantedMultiplayerScope";
 
-    private static Component guestCommandsLabel(Screen gui) {
-        boolean on = false;
+    /**
+     * steam hosting publishes the lan port anyway, so on 26.3 the first press flips the vanilla
+     * LAN toggle on. then vanilla Command Access unlocks and is used as is. true = flipped, wait.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static boolean enableLanFirst(Screen gui) {
         try {
-            on = Boolean.TRUE.equals(guiField(gui.getClass(), GUEST_COMMANDS_FIELD).get(gui));
-        } catch (ReflectiveOperationException ignored) {
+            Field field = guiField(gui.getClass(), SCOPE_FIELD);
+            Object scope = field.get(gui);
+            if (!(scope instanceof Enum<?> current) || !current.name().equals("OFF")) return false;
+            field.set(gui, Enum.valueOf((Class) current.getDeclaringClass(), "LAN"));
+            gui.resize(gui.width, gui.height);
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null)
+                mc.player.sendSystemMessage(
+                        Component.translatable("steambridge.gui.lan_enabled_for_steam")
+                                .withStyle(ChatFormatting.YELLOW));
+            return true;
+        } catch (NoSuchFieldException olderScreen) {
+            return false;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            SteamBridgeMod.LOG.debug("[SteamBridge] Could not switch LAN on: {}", failure.toString());
+            return false;
         }
-        return Component.translatable(
-                on ? "steambridge.gui.guest_commands_on" : "steambridge.gui.guest_commands_off");
     }
 
     private static void placeSteamRow(Screen gui, int y) {
@@ -823,6 +809,7 @@ public final class VanillaGuiIntegration {
         Minecraft mc = Minecraft.getInstance();
         IntegratedServer srv = mc.getSingleplayerServer();
         if (srv == null) return;
+        if (!srv.isPublished() && enableLanFirst(gui)) return;
 
         if (!SteamManager.getInstance().isInitialized()) {
             // Try reinit first; covers the case where Steam was launched recently
@@ -899,6 +886,8 @@ public final class VanillaGuiIntegration {
     private static SteamServer.TransportMode nextTransportMode(SteamServer.TransportMode mode) {
         switch (mode) {
             case AUTO:
+                return SteamServer.TransportMode.AUTO_PUBLIC;
+            case AUTO_PUBLIC:
                 return SteamServer.TransportMode.P2P_ONLY;
             case P2P_ONLY:
                 return SteamServer.TransportMode.RELAY_ONLY;
@@ -914,6 +903,8 @@ public final class VanillaGuiIntegration {
                 return I18n.get("steambridge.gui.route_p2p");
             case RELAY_ONLY:
                 return I18n.get("steambridge.gui.route_relay");
+            case AUTO_PUBLIC:
+                return I18n.get("steambridge.gui.route_auto_public");
             case AUTO:
             default:
                 return I18n.get("steambridge.gui.route_auto");

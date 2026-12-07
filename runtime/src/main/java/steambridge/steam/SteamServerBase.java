@@ -47,6 +47,8 @@ public abstract class SteamServerBase implements SteamGameServer {
 
     public enum TransportMode {
         AUTO,
+        // direct only over the public internet: no lan/vpn host candidates (tailscale etc)
+        AUTO_PUBLIC,
         P2P_ONLY,
         RELAY_ONLY
     }
@@ -146,6 +148,14 @@ public abstract class SteamServerBase implements SteamGameServer {
         steambridge.proxy.SteamUdpProxy.getInstance().setHostGamePort(port);
     }
 
+    public AccessPolicy getAccessPolicy() {
+        return accessPolicy;
+    }
+
+    public TransportMode getTransportMode() {
+        return transportMode;
+    }
+
     public void setTransportMode(TransportMode mode) {
         this.transportMode = mode != null ? mode : TransportMode.AUTO;
     }
@@ -242,6 +252,18 @@ public abstract class SteamServerBase implements SteamGameServer {
         }
 
         if (status.isTerminal()) {
+            if (steamIdByConnection.containsKey(connection) && closeLogged.add(connection)) {
+                PlayerSession closing = sessionsBySteamId.get(steamID);
+                String key = SessionLog.endReasonKey(status.getState(), status.getEndReason());
+                SessionLog.add(
+                        key.equals("steambridge.log.left")
+                                ? SessionLog.Level.INFO
+                                : SessionLog.Level.ERROR,
+                        key,
+                        playerLabel(steamID, closing),
+                        status.getEndReason(),
+                        steambridge.core.LogText.safe(status.getLastError()));
+            }
             cleanupConnection(connection, steamID);
             return;
         }
@@ -252,6 +274,12 @@ public abstract class SteamServerBase implements SteamGameServer {
                     connection,
                     steamID,
                     decision.reason);
+            if (closeLogged.add(connection))
+                SessionLog.add(
+                        SessionLog.Level.WARN,
+                        "steambridge.log.rejected",
+                        displayName(steamID),
+                        decision.reason);
             closeAndCleanup(connection, steamID, decision.reason);
             return;
         }
@@ -271,6 +299,9 @@ public abstract class SteamServerBase implements SteamGameServer {
                 || status.getState() == SteamSocketsApi.STATE_FINDING_ROUTE) {
             if (acceptedConnections.add(connection)) {
                 boolean accepted = runtime().acceptConnection(connection);
+                closeLogged.remove(connection);
+                SessionLog.add(
+                        SessionLog.Level.INFO, "steambridge.log.connecting", displayName(steamID));
                 LOG.debug(
                         "[SteamServer] Accept incoming conn={} steamID={} accepted={}",
                         connection,
@@ -357,6 +388,8 @@ public abstract class SteamServerBase implements SteamGameServer {
         String steamName = displayName(steamId);
         String minecraftName = session != null ? session.minecraftName : "";
         bans().ban(worldKey, steamId, steamName, minecraftName);
+        markLoggedClose(steamId);
+        SessionLog.add(SessionLog.Level.WARN, "steambridge.log.banned", playerLabel(steamId, session));
         dropPeer(steamId, minecraftName, "steambridge.disconnect.banned");
         LOG.debug(
                 "Banned: {} (steamID={}){}",
@@ -387,6 +420,8 @@ public abstract class SteamServerBase implements SteamGameServer {
         String minecraftName = session != null ? session.minecraftName : "";
 
         kickBlockedUntilBySteamId.put(steamId, System.currentTimeMillis() + KICK_BLOCK_DURATION_MS);
+        markLoggedClose(steamId);
+        SessionLog.add(SessionLog.Level.WARN, "steambridge.log.kicked", playerLabel(steamId, session));
         dropPeer(steamId, minecraftName, "steambridge.disconnect.kicked");
 
         LOG.debug(
@@ -427,6 +462,11 @@ public abstract class SteamServerBase implements SteamGameServer {
         }
 
         session.minecraftName = minecraftName != null ? minecraftName.trim() : "";
+        SessionLog.add(
+                SessionLog.Level.GOOD,
+                "steambridge.log.in_game",
+                displayName(steamId),
+                session.minecraftName);
         LOG.debug(
                 "[SteamServer] Attached MC identity '{}' to steamID={} via local port {}",
                 steambridge.core.LogText.safe(session.minecraftName),
@@ -498,6 +538,10 @@ public abstract class SteamServerBase implements SteamGameServer {
                             return;
                         }
                         rememberConnection(connection, steamID);
+                        SessionLog.add(
+                                SessionLog.Level.GOOD,
+                                "steambridge.log.connected",
+                                displayName(steamID));
                         LOG.debug(
                                 "[SteamServer] Loopback bridge ready for conn={} steamID={}",
                                 connection,
@@ -542,6 +586,7 @@ public abstract class SteamServerBase implements SteamGameServer {
     }
 
     private void cleanupConnection(int connection, long steamID) {
+        closeLogged.remove(connection);
         PlayerSession voiceSession = sessionsBySteamId.get(steamID);
 
         acceptedConnections.remove(connection);
@@ -666,6 +711,32 @@ public abstract class SteamServerBase implements SteamGameServer {
 
     public void onLocalBridgeClosed(int connection) {
         Long steamID = steamIdByConnection.get(connection);
-        if (steamID != null) cleanupConnection(connection, steamID);
+        if (steamID == null) return;
+        if (closeLogged.add(connection)) {
+            PlayerSession session = sessionsBySteamId.get(steamID);
+            boolean inGame = session != null && !session.minecraftName.isEmpty();
+            // host minecraft closed the socket first: kick at login (mods, version, whitelist) or
+            // a server side disconnect while playing
+            SessionLog.add(
+                    inGame ? SessionLog.Level.WARN : SessionLog.Level.ERROR,
+                    inGame ? "steambridge.log.mc_disconnected" : "steambridge.log.login_failed",
+                    playerLabel(steamID, session));
+        }
+        cleanupConnection(connection, steamID);
+    }
+
+    private void markLoggedClose(long steamId) {
+        Integer connection = connectionBySteamId.get(steamId);
+        if (connection != null) closeLogged.add(connection);
+    }
+
+    private final java.util.Set<Integer> closeLogged =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private String playerLabel(long steamID, PlayerSession session) {
+        String name = displayName(steamID);
+        return session != null && !session.minecraftName.isEmpty()
+                ? name + " (" + session.minecraftName + ")"
+                : name;
     }
 }
