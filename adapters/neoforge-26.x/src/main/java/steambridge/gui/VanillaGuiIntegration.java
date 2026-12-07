@@ -777,6 +777,23 @@ public final class VanillaGuiIntegration {
         return srv.publishServer(gameType, commands, port);
     }
 
+    private static void applyPendingWorldOptions(Screen gui, IntegratedServer srv) {
+        for (Class<?> type = gui.getClass(); type != null && type != Screen.class; type = type.getSuperclass()) {
+            try {
+                java.lang.reflect.Method apply =
+                        type.getDeclaredMethod("applyChanges", IntegratedServer.class);
+                apply.setAccessible(true);
+                apply.invoke(gui, srv);
+                return;
+            } catch (NoSuchMethodException next) {
+            } catch (ReflectiveOperationException | RuntimeException failure) {
+                SteamBridgeMod.LOG.warn(
+                        "[SteamHost] Could not apply world options: {}", failure.toString());
+                return;
+            }
+        }
+    }
+
     private static void startSteamHost(Screen gui) {
         Minecraft mc = Minecraft.getInstance();
         IntegratedServer srv = mc.getSingleplayerServer();
@@ -804,6 +821,10 @@ public final class VanillaGuiIntegration {
             }
             // reinit succeeded: fall through and open the world
         }
+
+        // world options only take effect on Apply Changes; do the same here so Allow Commands etc
+        // are not silently dropped (guests got no commands with both toggles on)
+        applyPendingWorldOptions(gui, srv);
 
         GameType gameType = readLanGameType(gui, srv);
         boolean commands = Boolean.TRUE.equals(lanSetting(gui, "commands"));
