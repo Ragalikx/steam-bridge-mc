@@ -93,5 +93,13 @@
   "steambridge.log.high_ping": "%s: високий пінг %s мс",
   "steambridge.log.diag_saved": "Діагностику збережено в logs/steambridge-diagnostics.txt",
   "steambridge.log.diag_failed": "Не вдалося зберегти діагностику",
-  "steambridge.gui.route_auto_public": "Маршрут: Авто, без LAN/VPN"
+  "steambridge.gui.route_auto_public": "Маршрут: Авто, без LAN/VPN",
+  "steambridge.log.stun_stall": "Мережевий потік Steam завис на STUN (%s мс): зазвичай це VPN-інтерфейс (tailscale0) без маршруту до STUN. Пряме P2P скоріше за все не підніметься",
+  "steambridge.log.steam_busy": "Мережа Steam була заблокована %s мс (фриз)",
+  "steambridge.log.chose_relay": "%s: Steam обрав relay (пінг %s мс)",
+  "steambridge.log.chose_direct": "%s: напряму P2P (пінг %s мс)",
+  "steambridge.log.ice_failed": "%s: напряму не вийшло (ICE код %s), іде через relay",
+  "steambridge.log.relay_faster": "%s: напряму працює (%s мс), але relay швидший (%s мс)",
+  "steambridge.log.nat_failed": "Пробиття NAT не вдалося: пряме P2P блокує NAT/файрвол",
+  "steambridge.log.vpn_failing": "Steam пробує VPN-адресу %s і вона не працює (tailscale?)"
 }

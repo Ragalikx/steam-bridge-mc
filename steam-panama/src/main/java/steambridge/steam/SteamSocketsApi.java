@@ -125,9 +125,11 @@ public final class SteamSocketsApi {
     private static void onDebugOutput(int type, MemorySegment message) {
         try {
             if (message.address() == 0) return;
-            P2P_LOG.info(
-                    "[SteamP2P] {}",
-                    steambridge.core.LogText.safe(message.reinterpret(4096).getString(0)).trim());
+            String line =
+                    steambridge.core.LogText.safe(message.reinterpret(4096).getString(0)).trim();
+            if (SteamP2PLog.isNoise(line)) P2P_LOG.debug("[SteamP2P] {}", line);
+            else P2P_LOG.info("[SteamP2P] {}", line);
+            SteamP2PLog.accept(line);
         } catch (Throwable ignored) {
         }
     }

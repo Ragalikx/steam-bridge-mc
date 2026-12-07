@@ -165,6 +165,7 @@ public abstract class SteamServerBase implements SteamGameServer {
     }
 
     protected synchronized boolean startHost() {
+        SteamP2PLog.setNameResolver(this::displayName);
         if (running) {
             LOG.debug("[SteamServer] start() while already running - ignoring.");
             return true;

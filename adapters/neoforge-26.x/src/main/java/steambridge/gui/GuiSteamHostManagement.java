@@ -416,22 +416,34 @@ public class GuiSteamHostManagement extends Screen {
         }
         java.time.format.DateTimeFormatter clock =
                 java.time.format.DateTimeFormatter.ofPattern("HH:mm");
+        int timeW = this.font.width("00:00") + 4;
         int maxLines = Math.max(0, (y1 - y - 2) / 10);
-        int from = Math.max(0, events.size() - maxLines);
-        for (int i = from; i < events.size(); i++) {
+        // newest at the bottom, long messages wrap instead of being cut
+        java.util.ArrayDeque<Object[]> rows = new java.util.ArrayDeque<>();
+        for (int i = events.size() - 1; i >= 0 && rows.size() < maxLines; i--) {
             SessionLog.Entry event = events.get(i);
             String time =
                     java.time.Instant.ofEpochMilli(event.at)
                             .atZone(java.time.ZoneId.systemDefault())
                             .format(clock);
-            int timeW = this.font.width(time) + 4;
-            g.text(this.font, time, x, y, 0xFF707070);
+            List<net.minecraft.util.FormattedCharSequence> wrapped =
+                    this.font.split(
+                            Component.literal(I18n.get(event.key, localized(event.args))),
+                            Math.max(40, w - timeW));
+            for (int line = wrapped.size() - 1; line >= 0 && rows.size() < maxLines; line--)
+                rows.addFirst(
+                        new Object[] {
+                            line == 0 ? time : "", wrapped.get(line), levelColor(event.level)
+                        });
+        }
+        for (Object[] row : rows) {
+            if (!((String) row[0]).isEmpty()) g.text(this.font, (String) row[0], x, y, 0xFF707070);
             g.text(
                     this.font,
-                    fit(I18n.get(event.key, localized(event.args)), w - timeW),
+                    (net.minecraft.util.FormattedCharSequence) row[1],
                     x + timeW,
                     y,
-                    levelColor(event.level));
+                    (Integer) row[2]);
             y += 10;
         }
     }
