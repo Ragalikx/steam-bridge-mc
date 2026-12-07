@@ -56,4 +56,16 @@ public class SteamP2PLogTest {
         assertTrue(SteamP2PLog.isNoise("ICE: Sending a STUN binding response to 1.2.3.4:5 from 6.7.8.9:10."));
         assertFalse(SteamP2PLog.isNoise("Selected 'ICE' transport (ping=20)"));
     }
+
+    @Test
+    public void duplicatesCollapse() {
+        SessionLog.add(SessionLog.Level.WARN, "steambridge.log.chose_relay", "who", "133");
+        SessionLog.add(SessionLog.Level.WARN, "steambridge.log.chose_relay", "who", "179");
+        assertEquals(1, SessionLog.snapshot().size());
+        SessionLog.add(SessionLog.Level.GOOD, "steambridge.log.diag_saved");
+        SessionLog.add(SessionLog.Level.GOOD, "steambridge.log.diag_saved");
+        SessionLog.add(SessionLog.Level.GOOD, "steambridge.log.diag_saved");
+        assertEquals(2, SessionLog.snapshot().size());
+        assertEquals(3, SessionLog.snapshot().get(1).count);
+    }
 }

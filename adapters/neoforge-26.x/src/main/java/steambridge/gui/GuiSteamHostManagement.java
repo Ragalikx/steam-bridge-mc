@@ -73,7 +73,8 @@ public class GuiSteamHostManagement extends Screen {
             String route = routeLabel(status);
             if (!route.isEmpty() && !route.equals(lastRoute.get(id))) {
                 lastRoute.put(id, route);
-                SessionLog.add(SessionLog.Level.INFO, "steambridge.log.route", name, route);
+                if (route.startsWith("P2P"))
+                    SessionLog.add(SessionLog.Level.INFO, "steambridge.log.route", name, route);
                 if (steambridge.core.LocalRoute.looksLikeVpn(route))
                     SessionLog.add(SessionLog.Level.WARN, "steambridge.log.vpn", name);
             }
@@ -314,6 +315,19 @@ public class GuiSteamHostManagement extends Screen {
         return out;
     }
 
+    private static String routeKey(SteamServer.TransportMode mode) {
+        switch (mode) {
+            case P2P_ONLY:
+                return "steambridge.gui.route_p2p";
+            case RELAY_ONLY:
+                return "steambridge.gui.route_relay";
+            case AUTO_PUBLIC:
+                return "steambridge.gui.route_auto_public";
+            default:
+                return "steambridge.gui.route_auto";
+        }
+    }
+
     private static int levelColor(SessionLog.Level level) {
         switch (level) {
             case GOOD:
@@ -350,9 +364,12 @@ public class GuiSteamHostManagement extends Screen {
                 lines.add(
                         new Object[] {
                             I18n.get(
-                                    "steambridge.gui.panel_access",
-                                    server.getAccessPolicy().name().replace('_', ' ').toLowerCase(),
-                                    server.getTransportMode().name().replace('_', ' ').toLowerCase()),
+                                            server.getAccessPolicy()
+                                                            == SteamServer.AccessPolicy.EVERYONE
+                                                    ? "steambridge.gui.access_everyone"
+                                                    : "steambridge.gui.access_friends")
+                                    + ", "
+                                    + I18n.get(routeKey(server.getTransportMode())),
                             0xFFC0C0C0
                         });
             }
@@ -428,7 +445,9 @@ public class GuiSteamHostManagement extends Screen {
                             .format(clock);
             List<net.minecraft.util.FormattedCharSequence> wrapped =
                     this.font.split(
-                            Component.literal(I18n.get(event.key, localized(event.args))),
+                            Component.literal(
+                                    I18n.get(event.key, localized(event.args))
+                                            + (event.count > 1 ? " \u00d7" + event.count : "")),
                             Math.max(40, w - timeW));
             for (int line = wrapped.size() - 1; line >= 0 && rows.size() < maxLines; line--)
                 rows.addFirst(

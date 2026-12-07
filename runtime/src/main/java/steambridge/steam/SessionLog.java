@@ -18,6 +18,7 @@ public final class SessionLog {
         public final Level level;
         public final String key;
         public final Object[] args;
+        public volatile int count = 1;
 
         Entry(long at, Level level, String key, Object[] args) {
             this.at = at;
@@ -32,9 +33,37 @@ public final class SessionLog {
 
     private SessionLog() {}
 
+    /** per player events that steam reports once per connection (game + voice) */
+    private static final java.util.Set<String> PER_PLAYER =
+            new java.util.HashSet<>(
+                    java.util.Arrays.asList(
+                            "steambridge.log.chose_relay",
+                            "steambridge.log.chose_direct",
+                            "steambridge.log.ice_failed",
+                            "steambridge.log.relay_faster"));
+
+    private static final long DEDUPE_MS = 15_000;
+    private static final java.util.Map<String, Long> recent = new java.util.HashMap<>();
+
     public static void add(Level level, String key, Object... args) {
+        long now = System.currentTimeMillis();
         synchronized (ENTRIES) {
-            ENTRIES.addLast(new Entry(System.currentTimeMillis(), level, key, args));
+            if (PER_PLAYER.contains(key) && args.length > 0) {
+                String id = key + "|" + args[0];
+                Long last = recent.get(id);
+                recent.put(id, now);
+                if (recent.size() > 256) recent.clear();
+                if (last != null && now - last < DEDUPE_MS) return;
+            }
+            Entry tail = ENTRIES.peekLast();
+            if (tail != null
+                    && tail.key.equals(key)
+                    && java.util.Arrays.equals(tail.args, args)
+                    && now - tail.at < 10 * 60_000) {
+                tail.count++;
+                return;
+            }
+            ENTRIES.addLast(new Entry(now, level, key, args));
             while (ENTRIES.size() > MAX) ENTRIES.removeFirst();
         }
     }
@@ -48,6 +77,7 @@ public final class SessionLog {
     public static void clear() {
         synchronized (ENTRIES) {
             ENTRIES.clear();
+            recent.clear();
         }
     }
 
