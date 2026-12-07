@@ -24,6 +24,11 @@ public final class SteamP2PLog {
     private static final Map<String, Long> lastByKind = new ConcurrentHashMap<>();
     private static final Map<String, Boolean> summarized = new ConcurrentHashMap<>();
     private static volatile LongFunction<String> names = id -> "steamid:" + id;
+    private static volatile String transportMode = "AUTO";
+
+    public static void setTransportMode(Enum<?> mode) {
+        transportMode = mode != null ? mode.name() : "AUTO";
+    }
 
     private SteamP2PLog() {}
 
@@ -79,6 +84,15 @@ public final class SteamP2PLog {
         Matcher selected = SELECTED.matcher(line);
         if (selected.find()) {
             boolean relay = selected.group(2).equalsIgnoreCase("SDR");
+            if (relay && transportMode.equals("P2P_ONLY")) {
+                // p2p only is a preference, steam still falls back when no direct path exists
+                SessionLog.add(
+                        SessionLog.Level.ERROR,
+                        "steambridge.log.p2p_only_fallback",
+                        name(selected.group(1)),
+                        selected.group(3));
+                return;
+            }
             SessionLog.add(
                     relay ? SessionLog.Level.WARN : SessionLog.Level.GOOD,
                     relay ? "steambridge.log.chose_relay" : "steambridge.log.chose_direct",
@@ -95,7 +109,8 @@ public final class SteamP2PLog {
             Matcher fail = ICE_FAIL.matcher(line);
             int code = fail.find() ? Integer.parseInt(fail.group(1)) : 0;
             if (code != 0) {
-                SessionLog.add(SessionLog.Level.ERROR, "steambridge.log.ice_failed", who, code);
+                // summaries come when the connection closes: a result, not a live failure
+                SessionLog.add(SessionLog.Level.WARN, "steambridge.log.ice_failed", who, code);
                 return;
             }
             Matcher icePing = ICE_PING.matcher(line);

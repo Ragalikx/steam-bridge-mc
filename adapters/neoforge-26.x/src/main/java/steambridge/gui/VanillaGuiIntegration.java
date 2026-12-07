@@ -878,8 +878,6 @@ public final class VanillaGuiIntegration {
     private static SteamServer.TransportMode nextTransportMode(SteamServer.TransportMode mode) {
         switch (mode) {
             case AUTO:
-                return SteamServer.TransportMode.AUTO_PUBLIC;
-            case AUTO_PUBLIC:
                 return SteamServer.TransportMode.P2P_ONLY;
             case P2P_ONLY:
                 return SteamServer.TransportMode.RELAY_ONLY;
@@ -895,8 +893,6 @@ public final class VanillaGuiIntegration {
                 return I18n.get("steambridge.gui.route_p2p");
             case RELAY_ONLY:
                 return I18n.get("steambridge.gui.route_relay");
-            case AUTO_PUBLIC:
-                return I18n.get("steambridge.gui.route_auto_public");
             case AUTO:
             default:
                 return I18n.get("steambridge.gui.route_auto");

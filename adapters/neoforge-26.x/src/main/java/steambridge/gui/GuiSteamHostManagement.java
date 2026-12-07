@@ -321,8 +321,6 @@ public class GuiSteamHostManagement extends Screen {
                 return "steambridge.gui.route_p2p";
             case RELAY_ONLY:
                 return "steambridge.gui.route_relay";
-            case AUTO_PUBLIC:
-                return "steambridge.gui.route_auto_public";
             default:
                 return "steambridge.gui.route_auto";
         }

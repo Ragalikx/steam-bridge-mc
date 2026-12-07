@@ -68,4 +68,12 @@ public class SteamP2PLogTest {
         assertEquals(2, SessionLog.snapshot().size());
         assertEquals(3, SessionLog.snapshot().get(1).count);
     }
+
+    @Test
+    public void relayUnderP2POnlyIsAnError() {
+        SteamP2PLog.setTransportMode(SteamServerBase.TransportMode.P2P_ONLY);
+        SteamP2PLog.accept("[#9 PNP steamid:8 vport 0] Selected 'SDR' transport (ping=176, score=1)", 9);
+        assertEquals("steambridge.log.p2p_only_fallback", lastKey());
+        SteamP2PLog.setTransportMode(SteamServerBase.TransportMode.AUTO);
+    }
 }

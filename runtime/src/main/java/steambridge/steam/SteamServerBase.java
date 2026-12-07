@@ -47,8 +47,6 @@ public abstract class SteamServerBase implements SteamGameServer {
 
     public enum TransportMode {
         AUTO,
-        // direct only over the public internet: no lan/vpn host candidates (tailscale etc)
-        AUTO_PUBLIC,
         P2P_ONLY,
         RELAY_ONLY
     }
@@ -158,6 +156,7 @@ public abstract class SteamServerBase implements SteamGameServer {
 
     public void setTransportMode(TransportMode mode) {
         this.transportMode = mode != null ? mode : TransportMode.AUTO;
+        SteamP2PLog.setTransportMode(this.transportMode);
     }
 
     public String getWorldKey() {
@@ -166,6 +165,7 @@ public abstract class SteamServerBase implements SteamGameServer {
 
     protected synchronized boolean startHost() {
         SteamP2PLog.setNameResolver(this::displayName);
+        SteamP2PLog.setTransportMode(transportMode);
         if (running) {
             LOG.debug("[SteamServer] start() while already running - ignoring.");
             return true;

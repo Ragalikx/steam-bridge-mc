@@ -499,18 +499,11 @@ public final class SteamSocketsApi {
         }
     }
 
-    // k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Public: stun reflexive candidates only
-    private static final int ICE_PUBLIC_ONLY = 4;
-
     public void applyTransportMode(Enum<?> mode) {
         try (var lease = gate.enter()) {
             if (lease == null) return;
             String selected = mode == null ? "AUTO" : mode.name();
-            config(
-                    CONFIG_ICE_ENABLE,
-                    selected.equals("RELAY_ONLY")
-                            ? 0
-                            : selected.equals("AUTO_PUBLIC") ? ICE_PUBLIC_ONLY : ICE_ENABLED_TYPES);
+            config(CONFIG_ICE_ENABLE, selected.equals("RELAY_ONLY") ? 0 : ICE_ENABLED_TYPES);
             config(CONFIG_ICE_PENALTY, selected.equals("RELAY_ONLY") ? 1000 : 0);
             config(
                     CONFIG_SDR_PENALTY,

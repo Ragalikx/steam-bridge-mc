@@ -93,13 +93,13 @@
   "steambridge.log.high_ping": "%s: high ping %s ms",
   "steambridge.log.diag_saved": "Diagnostics saved to logs/steambridge-diagnostics.txt",
   "steambridge.log.diag_failed": "Could not save diagnostics",
-  "steambridge.gui.route_auto_public": "Route: Auto, no LAN/VPN",
   "steambridge.log.stun_stall": "Steam network thread stuck on STUN for %s ms: usually a VPN interface (tailscale0) without route to STUN. Direct P2P will likely fail",
   "steambridge.log.steam_busy": "Steam networking was blocked for %s ms (lag spike)",
   "steambridge.log.chose_relay": "%s: Steam chose relay (ping %s ms)",
   "steambridge.log.chose_direct": "%s: direct P2P (ping %s ms)",
-  "steambridge.log.ice_failed": "%s: direct connection failed (ICE code %s), using relay",
+  "steambridge.log.ice_failed": "%s: connection result, direct path never came up (ICE code %s)",
   "steambridge.log.relay_faster": "%s: direct path works (%s ms) but relay is faster (%s ms)",
   "steambridge.log.nat_failed": "NAT traversal failed: direct P2P is blocked by NAT/firewall",
-  "steambridge.log.vpn_failing": "Steam tries VPN address %s and it fails (tailscale?)"
+  "steambridge.log.vpn_failing": "Steam tries VPN address %s and it fails (tailscale?)",
+  "steambridge.log.p2p_only_fallback": "%s: no direct path, Steam fell back to relay despite P2P only (ping %s ms)"
 }

@@ -39,6 +39,7 @@ public final class SessionLog {
                     java.util.Arrays.asList(
                             "steambridge.log.chose_relay",
                             "steambridge.log.chose_direct",
+                            "steambridge.log.p2p_only_fallback",
                             "steambridge.log.ice_failed",
                             "steambridge.log.relay_faster"));
 
