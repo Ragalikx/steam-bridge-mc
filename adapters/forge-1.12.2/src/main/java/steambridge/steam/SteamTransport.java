@@ -46,7 +46,7 @@ public final class SteamTransport {
             login.processReceivedPackets();
         } else {
             pendingLogin = null;
-            login.checkDisconnected();
+            login.handleDisconnection();
         }
     }
 
