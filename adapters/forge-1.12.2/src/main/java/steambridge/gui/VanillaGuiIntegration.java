@@ -634,12 +634,7 @@ public class VanillaGuiIntegration {
                     // Always start from vanilla label so a previous session cannot stick.
                     btn.displayString =
                             net.minecraft.client.resources.I18n.format("menu.shareToLan");
-                    if (isSteam) {
-                        btn.enabled = true;
-                        btn.displayString =
-                                net.minecraft.client.resources.I18n.format(
-                                        "steambridge.gui.manage_session");
-                    } else if (isLan) {
+                    if (isLan && !isSteam) {
                         btn.displayString +=
                                 net.minecraft.client.resources.I18n.format(
                                         "steambridge.gui.lan_suffix");
@@ -647,8 +642,32 @@ public class VanillaGuiIntegration {
                     break;
                 }
             }
+            if (isSteam) {
+                // full width row under achievements/statistics, everything below moves down
+                GuiButton back = null, stats = null;
+                for (GuiButton b : event.getButtonList()) {
+                    if (b.id == 4) back = b;
+                    if (b.id == 6) stats = b;
+                }
+                if (back != null && stats != null) {
+                    int y = stats.y + 24;
+                    for (GuiButton b : event.getButtonList()) if (b.y >= y) b.y += 24;
+                    event.getButtonList().add(
+                            new GuiButton(
+                                    BTN_STEAM_SESSION,
+                                    back.x,
+                                    y,
+                                    back.width,
+                                    20,
+                                    net.minecraft.client.resources.I18n.format(
+                                            "steambridge.gui.session_players",
+                                            SteamManager.getInstance().getActiveServer().getPlayerCount())));
+                }
+            }
         }
     }
+
+    private static final int BTN_STEAM_SESSION = 7701;
 
     /**
      * True only while this integrated world is actually open via Steam. A leftover {@link
@@ -676,7 +695,7 @@ public class VanillaGuiIntegration {
 
     @SubscribeEvent
     public static void onActionPerformedPre(GuiScreenEvent.ActionPerformedEvent.Pre event) {
-        if (event.getGui() instanceof GuiIngameMenu && event.getButton().id == 7) {
+        if (event.getGui() instanceof GuiIngameMenu && event.getButton().id == BTN_STEAM_SESSION) {
             if (isSteamHostSessionActive(Minecraft.getMinecraft())) {
                 event.setCanceled(true);
                 Minecraft.getMinecraft()
