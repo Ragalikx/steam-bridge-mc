@@ -2,7 +2,6 @@
   "steambridge.gui.invite": "Запросити друга",
   "steambridge.gui.invite_sent": "Запрошення надіслано",
   "steambridge.gui.invite_failed": "Не вдалося запросити",
-
   "steambridge.gui.open_steam": "Відкрити через Steam",
   "steambridge.gui.select_friend": "Оберіть друга зі Steam",
   "steambridge.gui.kick": "Вигнати",
@@ -42,8 +41,8 @@
   "steambridge.gui.host_started": "Світ відкрито через Steam. Підключення доступне!",
   "steambridge.gui.host_failed": "Не вдалося відкрити світ через Steam. Перевірте, чи запущено Steam.",
   "steambridge.gui.host_steam_launching": "Steam не запущено; пробуємо запустити його автоматично. Зачекайте трохи і натисніть «Відкрити для Steam» знову.",
-  "steambridge.gui.conn_relay": "relay",
-  "steambridge.gui.conn_p2p": "p2p",
+  "steambridge.gui.conn_relay": "через Steam Relay",
+  "steambridge.gui.conn_p2p": "напряму (P2P)",
   "steambridge.gui.resync_title": "Steam не запущено",
   "steambridge.gui.resync_launching": "Запускаємо Steam...",
   "steambridge.gui.resync_starting": "Очікуємо запуску Steam...",
@@ -59,5 +58,8 @@
   "steambridge.disconnect.same_name_as_host": "Ваш нік збігається з ніком хоста. Змініть нік і зайдіть знову.",
   "steambridge.gui.diagnostics": "Діагностика",
   "steambridge.gui.diagnostics_saved": "Збережено",
-  "steambridge.gui.diagnostics_failed": "Помилка"
+  "steambridge.gui.diagnostics_failed": "Помилка",
+  "steambridge.gui.session_players": "Steam-сесія · гравців: %s",
+  "steambridge.gui.conn_pending": "підключається, шукаємо маршрут...",
+  "steambridge.gui.banned_count": "Заблоковані (%s)"
 }

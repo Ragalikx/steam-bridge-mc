@@ -320,6 +320,10 @@ public abstract class SteamServerBase implements SteamGameServer {
         return runtime().getConnectionStatus(steamID);
     }
 
+    public int getPlayerCount() {
+        return sessionsBySteamId.size();
+    }
+
     public List<PlayerSnapshot> getPlayerSnapshots() {
         expireKickBlocks();
 

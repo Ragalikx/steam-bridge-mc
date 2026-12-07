@@ -2,7 +2,6 @@
   "steambridge.gui.invite": "Пригласить друга",
   "steambridge.gui.invite_sent": "Приглашение отправлено",
   "steambridge.gui.invite_failed": "Не удалось пригласить",
-
   "steambridge.gui.open_steam": "Открыть для Steam",
   "steambridge.gui.select_friend": "Выберите друга из Steam",
   "steambridge.gui.kick": "Кик",
@@ -42,8 +41,8 @@
   "steambridge.gui.host_started": "Мир открыт через Steam. Подключение доступно!",
   "steambridge.gui.host_failed": "Не удалось открыть мир через Steam. Проверьте, запущен ли Steam.",
   "steambridge.gui.host_steam_launching": "Steam не запущен; пробуем запустить его автоматически. Подождите немного и нажмите «Открыть для Steam» снова.",
-  "steambridge.gui.conn_relay": "relay",
-  "steambridge.gui.conn_p2p": "p2p",
+  "steambridge.gui.conn_relay": "через Steam Relay",
+  "steambridge.gui.conn_p2p": "напрямую (P2P)",
   "steambridge.gui.resync_title": "Steam не запущен",
   "steambridge.gui.resync_launching": "Запускаем Steam...",
   "steambridge.gui.resync_starting": "Ожидаем запуска Steam...",
@@ -59,5 +58,8 @@
   "steambridge.disconnect.same_name_as_host": "Ваш ник совпадает с ником хоста. Смените ник и зайдите снова.",
   "steambridge.gui.diagnostics": "Диагностика",
   "steambridge.gui.diagnostics_saved": "Сохранено",
-  "steambridge.gui.diagnostics_failed": "Ошибка"
+  "steambridge.gui.diagnostics_failed": "Ошибка",
+  "steambridge.gui.session_players": "Steam-сессия · игроков: %s",
+  "steambridge.gui.conn_pending": "подключается, ищем маршрут...",
+  "steambridge.gui.banned_count": "Заблокированные (%s)"
 }
