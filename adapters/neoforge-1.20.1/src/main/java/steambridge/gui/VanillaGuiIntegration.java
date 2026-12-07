@@ -614,31 +614,45 @@ public final class VanillaGuiIntegration {
         if (!(gui instanceof PauseScreen)) return;
         if (!isSteamHostSessionActive(Minecraft.getInstance())) return;
 
-        // Anchor a standalone "Manage Steam session" button directly above the Forge/NeoForge
-        // "Mods" button. Once a world is already shared, vanilla removes its "Open to LAN"
-        // entry, so there is no shareToLan button to attach to; the always-present "Mods"
-        // button is a stable anchor instead. We deliberately do NOT hide or repurpose any
-        // vanilla button (that would fight other mods that reorder the pause menu). We only
-        // add our own widget and nudge the Mods button and the entries below it down one row.
+        // full width row right under Advancements/Statistics, everything below moves down
+        Button back = findButtonByMessage(event, "menu.returnToGame");
+        Button stats = findButtonByMessage(event, "gui.stats");
+        if (stats == null) stats = findButtonByMessage(event, "gui.advancements");
         Button mods = findButtonByMessage(event, "fml.menu.mods");
-        if (mods == null) return;
-
-        int x = mods.getX(), y = mods.getY(), w = mods.getWidth();
+        int x, y, w;
+        if (back != null && stats != null) {
+            x = back.getX();
+            w = back.getWidth();
+            y = stats.getY() + 24;
+        } else if (mods != null) {
+            x = back != null ? back.getX() : mods.getX();
+            w = back != null ? back.getWidth() : mods.getWidth();
+            y = mods.getY();
+        } else {
+            return;
+        }
         final int rowShift = 24;
         for (GuiEventListener l : event.getListenersList()) {
-            if (l instanceof Button b && b.getY() >= y) {
-                b.setY(b.getY() + rowShift);
+            if (l instanceof net.minecraft.client.gui.components.AbstractWidget widget
+                    && widget.getY() >= y) {
+                widget.setY(widget.getY() + rowShift);
             }
         }
 
         event.addListener(
                 Button.builder(
-                                Component.translatable("steambridge.gui.manage_session"),
+                                sessionButtonLabel(),
                                 b ->
                                         Minecraft.getInstance()
                                                 .setScreen(new GuiSteamHostManagement(gui)))
                         .bounds(x, y, w, 20)
                         .build());
+    }
+
+    private static Component sessionButtonLabel() {
+        SteamServer server = SteamManager.getInstance().getActiveServer();
+        int players = server != null && server.isRunning() ? server.getPlayerCount() : 0;
+        return Component.translatable("steambridge.gui.session_players", players);
     }
 
     // -- Host start ------------------------------------------------------------

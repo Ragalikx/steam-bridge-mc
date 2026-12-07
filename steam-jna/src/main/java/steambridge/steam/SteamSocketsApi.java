@@ -5,6 +5,8 @@
  */
 package steambridge.steam;
 
+import steambridge.core.SteamP2PLog;
+
 import com.codedisaster.steamworks.Version;
 import com.sun.jna.Callback;
 import com.sun.jna.Library;
@@ -414,6 +416,40 @@ public final class SteamSocketsApi {
                     "[SteamSocketsApi] Error setting Steam configuration: {}",
                     t.getMessage());
         }
+        enableP2PDebugLog();
+    }
+
+    // k_ESteamNetworkingConfig_LogLevel_P2PRendezvous, k_ESteamNetworkingSocketsDebugOutputType_Verbose
+    private static final int CONFIG_LOG_P2P_RENDEZVOUS = 17;
+    private static final int DEBUG_OUTPUT_VERBOSE = 6;
+    // steam may call it from any thread at any time, keep it reachable forever
+    // anonymous class, older jna (4.x on 1.16.5) does not map lambdas reliably
+    private static final DebugOutputCallback DEBUG_OUTPUT =
+            new DebugOutputCallback() {
+                @Override
+                public void invoke(int type, String message) {
+                    try {
+                        if (message == null) return;
+                        String line = steambridge.core.LogText.safe(message).trim();
+                        if (SteamP2PLog.isNoise(line)) LOG.debug("[SteamP2P] {}", line);
+                        else LOG.info("[SteamP2P] {}", line);
+                        SteamP2PLog.accept(line);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+
+    private void enableP2PDebugLog() {
+        try (NativeAllocation allocation = new NativeAllocation(4)) {
+            NativeAllocation.Buffer val32 = allocation.buffer();
+            val32.setInt(0, DEBUG_OUTPUT_VERBOSE);
+            api.SteamAPI_ISteamNetworkingUtils_SetConfigValue(
+                    utils, CONFIG_LOG_P2P_RENDEZVOUS, CONFIG_SCOPE_GLOBAL, 0L, CONFIG_TYPE_INT32, val32);
+            api.SteamAPI_ISteamNetworkingUtils_SetDebugOutputFunction(
+                    utils, DEBUG_OUTPUT_VERBOSE, DEBUG_OUTPUT);
+        } catch (Throwable failure) {
+            LOG.warn("Steam P2P debug log unavailable: {}", failure.toString());
+        }
     }
 
     public void installConnectionStatusCallback(ConnectionStatusHandler handler) {
@@ -807,7 +843,11 @@ public final class SteamSocketsApi {
                 error,
                 bytesQueued,
                 ping,
-                queueTimeMicros);
+                queueTimeMicros)
+                .attachRoute(
+                        steambridge.core.RouteText.address(
+                                info.m_addrRemote.m_ipv6, info.m_addrRemote.m_port & 0xFFFF),
+                        steambridge.core.RouteText.popName(info.m_idPOPRelay));
     }
 
     public static String stateName(int state) {
@@ -981,6 +1021,9 @@ public final class SteamSocketsApi {
 
         void SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess(Pointer utils);
 
+        void SteamAPI_ISteamNetworkingUtils_SetDebugOutputFunction(
+                Pointer utils, int detailLevel, DebugOutputCallback callback);
+
         byte SteamAPI_ISteamNetworkingUtils_SetGlobalCallback_SteamNetConnectionStatusChanged(
                 Pointer utils, ConnectionStatusChangedCallback callback);
 
@@ -1039,6 +1082,10 @@ public final class SteamSocketsApi {
                 long scopeObj,
                 int eDataType,
                 Pointer pArg);
+    }
+
+    interface DebugOutputCallback extends Callback {
+        void invoke(int type, String message);
     }
 
     interface ConnectionStatusChangedCallback extends Callback {

@@ -1,4 +1,4 @@
-package steambridge.steam;
+package steambridge.core;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -66,7 +66,7 @@ public final class SteamP2PLog {
         accept(line, System.currentTimeMillis());
     }
 
-    static void accept(String line, long now) {
+    public static void accept(String line, long now) {
         if (line == null || line.isEmpty()) return;
 
         Matcher lock = LOCK_HELD.matcher(line);

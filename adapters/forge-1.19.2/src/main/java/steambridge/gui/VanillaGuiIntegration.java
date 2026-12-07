@@ -637,19 +637,28 @@ public final class VanillaGuiIntegration {
         if (!(gui instanceof PauseScreen)) return;
         if (!isSteamHostSessionActive(Minecraft.getInstance())) return;
 
-        // Anchor above Forge "Mods". Size to the Steam label; if wider than Mods, grow
-        // rightward from Mods.x so short English and long Russian both fit.
+        // full width row under advancements/statistics, everything below moves down
+        Button back = findButtonByMessage(event, "menu.returnToGame");
+        Button stats = findButtonByMessage(event, "gui.stats");
+        if (stats == null) stats = findButtonByMessage(event, "gui.advancements");
         Button mods = findButtonByMessage(event, "fml.menu.mods");
-        if (mods == null) return;
-
-        var font = Minecraft.getInstance().font;
-        Component manageMsg = Component.translatable("steambridge.gui.manage_session");
-        int manageW = GuiButtons.fitWidth(font, manageMsg, mods.getWidth(), gui.width - mods.x - 8);
-        int x = mods.x, y = mods.y;
+        int x, y, w;
+        if (back != null && stats != null) {
+            x = back.x;
+            w = back.getWidth();
+            y = stats.y + 24;
+        } else if (mods != null) {
+            x = back != null ? back.x : mods.x;
+            w = back != null ? back.getWidth() : mods.getWidth();
+            y = mods.y;
+        } else {
+            return;
+        }
         final int rowShift = 24;
         for (GuiEventListener l : event.getListenersList()) {
-            if (l instanceof Button b && b.y >= y) {
-                b.y += rowShift;
+            if (l instanceof net.minecraft.client.gui.components.AbstractWidget widget
+                    && widget.y >= y) {
+                widget.y += rowShift;
             }
         }
 
@@ -657,10 +666,16 @@ public final class VanillaGuiIntegration {
                 new Button(
                         x,
                         y,
-                        manageW,
-                        GuiButtons.HEIGHT,
-                        manageMsg,
+                        w,
+                        20,
+                        sessionButtonLabel(),
                         b -> Minecraft.getInstance().setScreen(new GuiSteamHostManagement(gui))));
+    }
+
+    private static Component sessionButtonLabel() {
+        SteamServer server = SteamManager.getInstance().getActiveServer();
+        int players = server != null && server.isRunning() ? server.getPlayerCount() : 0;
+        return Component.translatable("steambridge.gui.session_players", players);
     }
 
     // -- Host start ------------------------------------------------------------

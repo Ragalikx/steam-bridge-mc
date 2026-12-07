@@ -5,6 +5,9 @@
  */
 package steambridge.steam;
 
+import steambridge.core.SessionLog;
+import steambridge.core.SteamP2PLog;
+
 import steambridge.core.LogLimiter;
 import steambridge.core.ProblemLog;
 

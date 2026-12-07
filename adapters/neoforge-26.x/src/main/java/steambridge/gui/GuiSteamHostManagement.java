@@ -5,6 +5,8 @@
  */
 package steambridge.gui;
 
+import steambridge.core.SessionLog;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,7 +16,6 @@ import net.minecraft.resources.Identifier;
 
 import steambridge.steam.SteamConnectionStatus;
 import steambridge.steam.SteamManager;
-import steambridge.steam.SessionLog;
 import steambridge.steam.SteamServer;
 import steambridge.steam.SteamSocial;
 

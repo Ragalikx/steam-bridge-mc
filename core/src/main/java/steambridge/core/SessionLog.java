@@ -1,4 +1,4 @@
-package steambridge.steam;
+package steambridge.core;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

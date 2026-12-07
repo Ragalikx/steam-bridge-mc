@@ -1,5 +1,8 @@
 package steambridge.steam;
 
+import steambridge.core.SessionLog;
+import steambridge.core.SteamP2PLog;
+
 import static org.junit.Assert.*;
 
 import org.junit.Before;

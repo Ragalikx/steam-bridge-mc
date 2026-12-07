@@ -586,6 +586,7 @@ public final class VanillaGuiIntegration {
         final int rowStep = 24; // 20px button + 4px gap
         Button returnToGame = findButtonByMessage(gui, "menu.returnToGame");
         Button options = findButtonByMessage(gui, "menu.options");
+        Button stats = findButtonByMessage(gui, "gui.stats");
 
         int x;
         int w;
@@ -593,7 +594,10 @@ public final class VanillaGuiIntegration {
         if (returnToGame != null) {
             x = returnToGame.getX();
             w = returnToGame.getWidth();
-            insertY = returnToGame.getY() + returnToGame.getHeight() + 4;
+            insertY =
+                    stats != null
+                            ? stats.getY() + stats.getHeight() + 4
+                            : returnToGame.getY() + returnToGame.getHeight() + 4;
         } else if (options != null) {
             w = 204;
             x = gui.width / 2 - 102;
@@ -614,12 +618,18 @@ public final class VanillaGuiIntegration {
         addButton(
                 gui,
                 Button.builder(
-                                Component.translatable("steambridge.gui.manage_session"),
+                                sessionButtonLabel(),
                                 b ->
                                         Minecraft.getInstance()
                                                 .setScreen(new GuiSteamHostManagement(gui)))
                         .bounds(x, insertY, w, 20)
                         .build());
+    }
+
+    private static Component sessionButtonLabel() {
+        SteamServer server = SteamManager.getInstance().getActiveServer();
+        int players = server != null && server.isRunning() ? server.getPlayerCount() : 0;
+        return Component.translatable("steambridge.gui.session_players", players);
     }
 
     private static GameType readLanGameType(Screen gui, IntegratedServer srv) {

@@ -618,58 +618,47 @@ public final class VanillaGuiIntegration {
         if (!(gui instanceof IngameMenuScreen)) return;
         if (!isSteamHostSessionActive(Minecraft.getInstance())) return;
 
-        FontRenderer font = Minecraft.getInstance().font;
-        ITextComponent manageMsg = new TranslationTextComponent("steambridge.gui.manage_session");
-
-        Button shareToLan = findButtonByMessage(event, "menu.shareToLan");
-        if (shareToLan != null) {
-            // Keep the vanilla 98px dual-column slot - do not grow past neighbors.
-            shareToLan.active = true;
-            shareToLan.setMessage(manageMsg);
-            wrapOnPress(
-                    shareToLan,
-                    original ->
-                            b ->
-                                    Minecraft.getInstance()
-                                            .setScreen(new GuiSteamHostManagement(gui)));
-            return;
-        }
-
-        // Fallback for heavily modded pause menus without shareToLan.
+        // full width row under advancements/statistics, everything below moves down
+        Button back = findButtonByMessage(event, "menu.returnToGame");
+        Button stats = findButtonByMessage(event, "gui.stats");
+        if (stats == null) stats = findButtonByMessage(event, "gui.advancements");
         Button anchor = findButtonByMessage(event, "menu.returnToMenu");
-        if (anchor == null) {
-            anchor = findButtonByMessage(event, "menu.disconnect");
-        }
-        if (anchor == null) {
+        if (anchor == null) anchor = findButtonByMessage(event, "menu.disconnect");
+        int x, y, w;
+        if (back != null && stats != null) {
+            x = back.x;
+            w = back.getWidth();
+            y = stats.y + 24;
+        } else if (anchor != null) {
+            w = 204;
+            x = gui.width / 2 - 102;
+            y = anchor.y;
+        } else {
             ProblemLog.warn(
                     SteamBridgeMod.LOG,
                     LOG_LIMITER,
                     "VanillaGuiIntegration-warn-3",
-                    "[SteamBridge] Pause menu: no shareToLan/returnToMenu to attach manage-session"
-                            + " control.");
+                    "[SteamBridge] Pause menu: no anchor for the steam session button.");
             return;
         }
-
-        int manageW = GuiButtons.fitWidth(font, manageMsg, 98, Math.min(204, gui.width - 20));
-        int x = gui.width / 2 - manageW / 2;
-        int y = anchor.y;
         final int rowShift = 24;
-        for (Widget w : event.getWidgetList()) {
-            if (w instanceof Button) {
-                Button b = (Button) w;
-                if (b.y >= y) {
-                    b.y += rowShift;
-                }
-            }
+        for (Widget widget : event.getWidgetList()) {
+            if (widget.y >= y) widget.y += rowShift;
         }
         event.addWidget(
                 new Button(
                         x,
                         y,
-                        manageW,
-                        GuiButtons.HEIGHT,
-                        manageMsg,
+                        w,
+                        20,
+                        sessionButtonLabel(),
                         b -> Minecraft.getInstance().setScreen(new GuiSteamHostManagement(gui))));
+    }
+
+    private static ITextComponent sessionButtonLabel() {
+        SteamServer server = SteamManager.getInstance().getActiveServer();
+        int players = server != null && server.isRunning() ? server.getPlayerCount() : 0;
+        return new TranslationTextComponent("steambridge.gui.session_players", players);
     }
 
     // -- Host start ------------------------------------------------------------

@@ -1,5 +1,7 @@
 package steambridge.steam;
 
+import steambridge.core.SteamP2PLog;
+
 import static steambridge.panama.NativeConstants.*;
 
 import static java.lang.foreign.ValueLayout.*;
