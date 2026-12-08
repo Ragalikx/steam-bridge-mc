@@ -40,4 +40,6 @@ config="steambridge.v261.mixins.json"
 config="steambridge.v262.mixins.json"
 [[mixins]]
 config="steambridge.v263.mixins.json"
+[[mixins]]
+config="steambridge.v264.mixins.json"
 

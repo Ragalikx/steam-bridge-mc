@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Shared by steambridge.v261/v262/v263.mixins.json. Each config's package is exactly one
+ * Shared by steambridge.v261/v262/v263/v264.mixins.json. Each config's package is exactly one
  * steambridge.mc.v26X.mixin package: Mixin refuses direct loading of any class inside a declared
  * mixin package, so a broader package would block the mod's own classes. Only the config matching
  * the running game version contributes mixins.

@@ -34,6 +34,7 @@
 </thead>
 <tbody>
 <tr><td>26.3</td><td>NeoForge</td><td>26.3.0.85</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Доступно</td></tr>
+<tr><td>26.4</td><td>NeoForge</td><td>26.4.0.0-beta</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Бета</td></tr>
 <tr><td>26.2</td><td>NeoForge</td><td>26.2.0.93</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Доступно</td></tr>
 <tr><td>26.1</td><td>NeoForge</td><td>26.1.0.19-beta</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Доступно</td></tr>
 <tr><td>1.21.1</td><td>NeoForge</td><td>21.1.234</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Доступно</td></tr>
@@ -49,7 +50,7 @@
 </tbody>
 </table>
 
-NeoForge 26.1, 26.2 и 26.3 используют один jar, `steambridge-neoforge-26.x`. Для Fabric нужен Fabric API. У хоста и гостя должны совпадать версия Minecraft, загрузчик и версия Steam Bridge.
+NeoForge 26.1, 26.2, 26.3 и 26.4 используют один jar, `steambridge-neoforge-26.x`. Для Fabric нужен Fabric API. У хоста и гостя должны совпадать версия Minecraft, загрузчик и версия Steam Bridge.
 
 \*UDP Tunnel: пускает **UDP войсов** (Simple Voice Chat, Plasmo Voice) через Steam рядом с игровым трафиком (`interceptUdp`). На 1.7.10 / 1.8.9 нет.
 
@@ -66,7 +67,7 @@ NeoForge 26.1, 26.2 и 26.3 используют один jar, `steambridge-neof
 | `steambridge-linux-runtime-1.7.10-1.16.5` | Forge 1.7.10, 1.8.9, 1.12.2, 1.16.5 |
 | `steambridge-linux-runtime-1.19.2-1.20.1` | Forge 1.19.2, Fabric 1.19.2 / 1.20.1, NeoForge 1.20.1 |
 | `steambridge-linux-runtime-1.21.1` | Fabric / NeoForge 1.21.1 |
-| `steambridge-linux-runtime-26.1-26.3` | NeoForge 26.1 / 26.2 / 26.3 |
+| `steambridge-linux-runtime-26.1-26.4` | NeoForge 26.1 / 26.2 / 26.3 / 26.4 |
 
 - **Лаунчер не должен быть в песочнице.** Flatpak-лаунчер (например Prism Launcher из Flathub) скрывает от игры процесс Steam, и Steam закрывает игру. Используйте AppImage Prism Launcher, пакет дистрибутива или другой нативный лаунчер.
 - Нужен обычный десктопный клиент Steam того же пользователя.

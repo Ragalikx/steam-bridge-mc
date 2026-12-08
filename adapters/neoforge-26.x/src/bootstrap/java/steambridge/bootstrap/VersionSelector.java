@@ -10,7 +10,7 @@ public final class VersionSelector {
     }
 
     public static String namespace(String version) {
-        for (String target : new String[] {"26.1", "26.2", "26.3"}) {
+        for (String target : new String[] {"26.1", "26.2", "26.3", "26.4"}) {
             if (version.equals(target) || version.startsWith(target + "."))
                 return "mc.v" + target.replace(".", "");
         }

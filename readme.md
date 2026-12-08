@@ -34,6 +34,7 @@ All versions are built from this branch.
 </thead>
 <tbody>
 <tr><td>26.3</td><td>NeoForge</td><td>26.3.0.85</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Available</td></tr>
+<tr><td>26.4</td><td>NeoForge</td><td>26.4.0.0-beta</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Beta</td></tr>
 <tr><td>26.2</td><td>NeoForge</td><td>26.2.0.93</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Available</td></tr>
 <tr><td>26.1</td><td>NeoForge</td><td>26.1.0.19-beta</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Available</td></tr>
 <tr><td>1.21.1</td><td>NeoForge</td><td>21.1.234</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Available</td></tr>
@@ -49,7 +50,7 @@ All versions are built from this branch.
 </tbody>
 </table>
 
-NeoForge 26.1, 26.2 and 26.3 use one jar, `steambridge-neoforge-26.x`. Fabric builds need Fabric API. Host and guest need the same Minecraft version, loader and Steam Bridge version.
+NeoForge 26.1, 26.2, 26.3 and 26.4 use one jar, `steambridge-neoforge-26.x`. Fabric builds need Fabric API. Host and guest need the same Minecraft version, loader and Steam Bridge version.
 
 \*UDP Tunnel: routes **UDP from voice mods** (Simple Voice Chat, Plasmo Voice) through Steam next to game traffic (`interceptUdp`). Not on 1.7.10 / 1.8.9.
 
@@ -66,7 +67,7 @@ Linux x64 uses the same main jar plus one **SBM Linux Runtime** jar. The runtime
 | `steambridge-linux-runtime-1.7.10-1.16.5` | Forge 1.7.10, 1.8.9, 1.12.2, 1.16.5 |
 | `steambridge-linux-runtime-1.19.2-1.20.1` | Forge 1.19.2, Fabric 1.19.2 / 1.20.1, NeoForge 1.20.1 |
 | `steambridge-linux-runtime-1.21.1` | Fabric / NeoForge 1.21.1 |
-| `steambridge-linux-runtime-26.1-26.3` | NeoForge 26.1 / 26.2 / 26.3 |
+| `steambridge-linux-runtime-26.1-26.4` | NeoForge 26.1 / 26.2 / 26.3 / 26.4 |
 
 - **Use a launcher that is not sandboxed.** A Flatpak launcher (for example Prism Launcher from Flathub) hides the Steam process from the game and Steam exits it. Use the Prism Launcher AppImage, a distribution package or another native launcher.
 - Use the regular desktop Steam client of the same user.

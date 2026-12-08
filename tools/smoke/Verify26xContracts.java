@@ -113,12 +113,12 @@ public final class Verify26xContracts {
             field(lan, "portEdit", "Lnet/minecraft/client/gui/components/EditBox;");
             field(
                     lan,
-                    args[1].equals("26.3") ? "wantedDefaultGameMode" : "gameMode",
+                    (args[1].equals("26.3") || args[1].equals("26.4")) ? "wantedDefaultGameMode" : "gameMode",
                     "Lnet/minecraft/world/level/GameType;");
             field(
                     lan,
-                    args[1].equals("26.3") ? "wantedGuestCommandAccess" : "commands",
-                    args[1].equals("26.3") ? "Ljava/lang/Boolean;" : "Z");
+                    (args[1].equals("26.3") || args[1].equals("26.4")) ? "wantedGuestCommandAccess" : "commands",
+                    (args[1].equals("26.3") || args[1].equals("26.4")) ? "Ljava/lang/Boolean;" : "Z");
             System.out.println("Minecraft hooks and reflective field contracts passed: " + args[1]);
         }
     }
