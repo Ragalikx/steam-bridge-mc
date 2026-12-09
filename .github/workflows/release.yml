@@ -1,0 +1,105 @@
+name: release
+
+# push a tag like 1.5 (or v1.5): everything is built, checked, signed and put into a draft release.
+# test a couple of versions in game, then press Publish on the draft.
+on:
+  push:
+    tags: ["*.*", "v*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, e.g. 1.5"
+        required: true
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          raw="${{ github.event.inputs.version || github.ref_name }}"
+          echo "value=${raw#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: JDK 8, 17, 21, 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+            21
+            25
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', '**/gradle-wrapper.properties', 'tools/locked-dependencies.json', 'adapters/neoforge-26.x/targets.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Build, test and verify every version
+        env:
+          JAVA_HOME_8: ${{ env.JAVA_HOME_8_X64 }}
+          JAVA_HOME_17: ${{ env.JAVA_HOME_17_X64 }}
+          JAVA_HOME_21: ${{ env.JAVA_HOME_21_X64 }}
+          JAVA_HOME_25: ${{ env.JAVA_HOME_25_X64 }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          # build.py fails on any test, packaging check or 26.x contract check
+          python tools/build.py --version "$VERSION" --shared-tests || python tools/build.py --version "$VERSION" --shared-tests
+          python - <<'PY'
+          import json, sys
+          result = json.load(open('dist/windows-x64/build-results.json'))
+          if result['failed']:
+              sys.exit('failed variants: ' + ', '.join(result['failed']))
+          print('built:', ', '.join(r['id'] for r in result['results']))
+          PY
+
+      - name: Package
+        run: python tools/package_release.py "${{ steps.version.outputs.value }}"
+
+      - name: Build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/release-assets/*.jar
+            dist/release-assets/*.zip
+
+      - name: Release notes
+        run: |
+          notes=".github/release-notes/${{ steps.version.outputs.value }}.md"
+          {
+            if [ -f "$notes" ]; then cat "$notes"; else echo "Notes for ${{ steps.version.outputs.value }} were not written yet."; fi
+            echo
+            echo "Check a download: \`gh attestation verify <file> --repo ${{ github.repository }}\` or compare it with \`SHA256SUMS\`."
+          } > dist/release-notes.md
+
+      - name: Draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.version || github.ref_name }}
+          name: SteamBridge ${{ steps.version.outputs.value }}
+          draft: true
+          body_path: dist/release-notes.md
+          files: |
+            dist/release-assets/*

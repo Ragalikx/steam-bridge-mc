@@ -92,6 +92,10 @@ python tools/build.py --version 1.4             # релиз
 
 Основные jar попадают в `dist/windows-x64/` (они же для Linux), Linux Runtime в `dist/addons/`.
 
+`python tools/package_release.py 1.4` раскладывает готовую сборку по папкам `dist/SteamBridge 1.4/` (по одной на версию Minecraft, с Linux Runtime и контрольными суммами).
+
+GitHub Actions: каждый push прогоняет общие тесты и компилирует все версии. Тег вида `1.5` собирает всё, проверяет, подписывает build provenance и создаёт черновик релиза. Текст релиза берётся из `.github/release-notes/<версия>.md`.
+
 Заметки:
 
 - AppID Steam: **480 (Spacewar)**. Клиент Steam должен быть запущен.

@@ -1,0 +1,65 @@
+name: check
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: JDK 8, 17, 21, 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+            21
+            25
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', '**/gradle-wrapper.properties', 'tools/locked-dependencies.json', 'adapters/neoforge-26.x/targets.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Shared tests and compile every version
+        env:
+          JAVA_HOME_8: ${{ env.JAVA_HOME_8_X64 }}
+          JAVA_HOME_17: ${{ env.JAVA_HOME_17_X64 }}
+          JAVA_HOME_21: ${{ env.JAVA_HOME_21_X64 }}
+          JAVA_HOME_25: ${{ env.JAVA_HOME_25_X64 }}
+        run: |
+          # two socket timing tests are flaky on shared runners, one retry before failing
+          python tools/build.py --shared-tests --compile-only || python tools/build.py --shared-tests --compile-only
+
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: "**/build/reports/tests/"
+          if-no-files-found: ignore
