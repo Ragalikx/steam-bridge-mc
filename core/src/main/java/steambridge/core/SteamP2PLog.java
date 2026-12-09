@@ -16,9 +16,6 @@ public final class SteamP2PLog {
     private static final Pattern ICE_PING = Pattern.compile("ice \\{[^}]*initial_ping: (\\d+)");
     private static final Pattern ICE_SELECTED = Pattern.compile("ice \\{[^}]*selected_seconds: (\\d+)");
     private static final Pattern SDR_PING = Pattern.compile("sdr \\{[^}]*initial_ping: (\\d+)");
-    private static final Pattern VPN_ADDRESS =
-            Pattern.compile(
-                    "\\b(100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.\\d+\\.\\d+|fd7a:115c:a1e0:[0-9a-f:]*)");
 
     private static final long THROTTLE_MS = 60_000;
     private static final Map<String, Long> lastByKind = new ConcurrentHashMap<>();
@@ -134,11 +131,5 @@ public final class SteamP2PLog {
             return;
         }
 
-        Matcher vpn = VPN_ADDRESS.matcher(line);
-        if (vpn.find()
-                && (lower.contains("fail") || lower.contains("error") || lower.contains("timed out"))
-                && !throttled("vpn:" + vpn.group(1), now)) {
-            SessionLog.add(SessionLog.Level.WARN, "steambridge.log.vpn_failing", vpn.group(1));
-        }
     }
 }

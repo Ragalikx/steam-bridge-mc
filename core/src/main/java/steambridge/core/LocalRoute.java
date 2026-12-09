@@ -36,28 +36,6 @@ public final class LocalRoute {
         return name;
     }
 
-    /** true for vpn style addresses (tailscale/cgnat 100.64.0.0/10, zerotier, wireguard names) */
-    public static boolean looksLikeVpn(String label) {
-        if (label == null) return false;
-        String lower = label.toLowerCase(java.util.Locale.ROOT);
-        if (lower.startsWith("tailscale")
-                || lower.startsWith("wg")
-                || lower.startsWith("zt")
-                || lower.startsWith("tun")
-                || lower.contains("vpn")) return true;
-        for (String part : lower.split(" ")) {
-            String[] octets = part.split("\\.");
-            if (octets.length == 4) {
-                try {
-                    int a = Integer.parseInt(octets[0]), b = Integer.parseInt(octets[1]);
-                    if (a == 100 && b >= 64 && b <= 127) return true;
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        return false;
-    }
-
     static String hostOf(String remote) {
         if (remote == null) return "";
         String value = remote.trim();

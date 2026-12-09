@@ -53,9 +53,9 @@ public class SteamP2PLogTest {
     }
 
     @Test
-    public void vpnFailureAndNoise() {
+    public void noGuessingAndNoise() {
         SteamP2PLog.accept("STUN request to stun.l.google.com from 100.78.227.83 failed", 5);
-        assertEquals("steambridge.log.vpn_failing", lastKey());
+        assertNull(lastKey());
         assertTrue(SteamP2PLog.isNoise("ICE: Sending a STUN binding response to 1.2.3.4:5 from 6.7.8.9:10."));
         assertFalse(SteamP2PLog.isNoise("Selected 'ICE' transport (ping=20)"));
     }

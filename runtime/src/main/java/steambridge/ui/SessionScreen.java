@@ -110,7 +110,6 @@ public final class SessionScreen extends ListScreen {
             if (!route.isEmpty() && !route.equals(lastRoute.get(id))) {
                 lastRoute.put(id, route);
                 if (route.startsWith("P2P")) SessionLog.add(SessionLog.Level.INFO, "steambridge.log.route", name, route);
-                if (LocalRoute.looksLikeVpn(route)) SessionLog.add(SessionLog.Level.WARN, "steambridge.log.vpn", name);
             }
             if (status == null || !status.isConnectionActive()) continue;
             boolean full =
@@ -356,8 +355,7 @@ public final class SessionScreen extends ListScreen {
                     0xFFC0C0C0});
             }
             for (String nic : localInterfaces()) {
-                boolean vpn = LocalRoute.looksLikeVpn(nic);
-                lines.add(new Object[] {(vpn ? "! " : "") + nic + (vpn ? " (VPN)" : ""), vpn ? 0xFFFFFF55 : 0xFF909090});
+                lines.add(new Object[] {nic, 0xFF909090});
             }
         } else {
             header = snap.getSteamName();
@@ -374,7 +372,7 @@ public final class SessionScreen extends ListScreen {
                 String nic = LocalRoute.interfaceFor(remote);
                 lines.add(new Object[] {host.tr("steambridge.gui.panel_direct", remote.isEmpty() ? "?" : remote), 0xFF55FF55});
                 lines.add(new Object[] {host.tr("steambridge.gui.panel_nic", nic.isEmpty() ? "?" : nic),
-                        LocalRoute.looksLikeVpn(nic) ? 0xFFFFFF55 : 0xFFC0C0C0});
+                        0xFFC0C0C0});
             }
             if (status != null && status.isConnectionActive()) {
                 boolean full = status.getQueueMicros() >= TransportPolicy.MAX_QUEUE_MICROS;
