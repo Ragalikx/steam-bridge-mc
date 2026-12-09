@@ -41,6 +41,10 @@ public abstract class SteamBanStore {
             return steamName == null ? "" : steamName;
         }
 
+        public long getBannedAt() {
+            return bannedAt;
+        }
+
         public String getMinecraftName() {
             return minecraftName == null ? "" : minecraftName;
         }

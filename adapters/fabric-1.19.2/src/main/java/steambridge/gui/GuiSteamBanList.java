@@ -5,35 +5,28 @@
  */
 package steambridge.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 
+import steambridge.steam.SteamManager;
 import steambridge.steam.SteamServer;
-import steambridge.steam.SteamSocial;
+import steambridge.ui.BanListScreen;
+import steambridge.ui.UiButton;
 
-import java.util.List;
-
+/** thin wrapper, the screen itself lives in steambridge.ui.BanListScreen */
 public class GuiSteamBanList extends Screen {
     private final Screen parent;
-    private final SteamServer server;
-    private String banKey = "";
-
-    private static String banKey(List<SteamSocial.Bans.Record> bans) {
-        StringBuilder key = new StringBuilder();
-        for (SteamSocial.Bans.Record ban : bans) key.append(ban.getSteamId()).append(',');
-        return key.toString();
-    }
+    private final BanListScreen model;
 
     public GuiSteamBanList(Screen parent, SteamServer server) {
         super(Component.translatable("steambridge.gui.banned"));
         this.parent = parent;
-        this.server = server;
+        this.model =
+                new BanListScreen(
+                        UiScreens.host(this, parent), () -> SteamManager.getInstance().getActiveServer());
     }
 
     @Override
@@ -41,110 +34,53 @@ public class GuiSteamBanList extends Screen {
         return false;
     }
 
-    private void rebuild() {
-        this.init(this.minecraft, this.width, this.height);
-    }
-
     @Override
     protected void init() {
-        this.addRenderableWidget(
-                GuiButtons.createCentered(
-                        this.font,
-                        this.width / 2,
-                        this.height - 30,
-                        Component.translatable("gui.back"),
-                        b -> this.minecraft.setScreen(parent),
-                        100,
-                        this.width - 20));
-
-        if (server != null) {
-            List<SteamSocial.Bans.Record> bans = server.getBanRecords();
-            banKey = banKey(bans);
-            int yStart = 40;
-            Component unbanMsg = Component.translatable("steambridge.gui.unban");
-            for (int i = 0; i < bans.size(); i++) {
-                int y = yStart + (i * 25);
-                final long steamId = bans.get(i).getSteamId();
-                this.addRenderableWidget(
-                        GuiButtons.createRightAligned(
-                                this.font,
-                                this.width - 8,
-                                y,
-                                unbanMsg,
-                                b -> {
-                                    server.unbanPlayer(steamId);
-                                    rebuild();
-                                },
-                                40,
-                                160));
-            }
+        model.resize(this.width, this.height);
+        for (UiButton spec : model.buttons()) {
+            Button button =
+                    this.addRenderableWidget(
+                            new Button(
+                                    spec.x,
+                                    spec.y,
+                                    spec.width,
+                                    spec.height,
+                                    Component.literal(spec.label),
+                                    b -> model.press(spec.id)));
+            button.active = spec.active;
         }
+    }
+
+    private void rebuild() {
+        this.rebuildWidgets();
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (server != null) {
-            List<SteamSocial.Bans.Record> bans = server.getBanRecords();
-            if (!banKey(bans).equals(banKey)) {
-                rebuild();
-            }
-        }
+        if (model.tick()) rebuild();
     }
 
     @Override
-    public void render(PoseStack poseStack, int mouseX, int mouseY, float partialTicks) {
-        this.renderBackground(poseStack);
-        drawCenteredString(
-                poseStack,
-                this.font,
-                I18n.get("steambridge.gui.banned"),
-                this.width / 2,
-                10,
-                16777215);
+    public void render(PoseStack g, int mouseX, int mouseY, float partialTicks) {
+        this.renderBackground(g);
+        model.drawBackground(UiScreens.canvas(g, this.font));
+        super.render(g, mouseX, mouseY, partialTicks);
+        model.drawForeground(UiScreens.canvas(g, this.font), mouseX, mouseY);
+    }
 
-        if (server != null) {
-            List<SteamSocial.Bans.Record> bans = server.getBanRecords();
-            int yStart = 40;
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+        model.scroll(scrollY);
+        return true;
+    }
 
-            if (bans.isEmpty()) {
-                drawCenteredString(
-                        poseStack,
-                        this.font,
-                        I18n.get("steambridge.gui.no_bans"),
-                        this.width / 2,
-                        yStart + 10,
-                        0xAAAAAA);
-            } else {
-                for (int i = 0; i < bans.size(); i++) {
-                    SteamSocial.Bans.Record ban = bans.get(i);
-                    int y = yStart + (i * 25);
-
-                    String avatar =
-                            SteamSocial.ProfileCache.get().getAvatarTexture(ban.getSteamId());
-                    if (avatar != null && !avatar.isEmpty()) {
-                        try {
-                            ResourceLocation loc = new ResourceLocation(avatar);
-                            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-                            RenderSystem.setShaderTexture(0, loc);
-                            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-                            blit(poseStack, this.width / 2 - 170, y + 2, 0, 0, 16, 16, 16, 16);
-                        } catch (Exception ignored) {
-                        }
-                    }
-
-                    drawString(
-                            poseStack,
-                            this.font,
-                            ban.getSteamName() + " (" + ban.getMinecraftName() + ")",
-                            this.width / 2 - 150,
-                            y + 6,
-                            16777215);
-                }
-            }
-        }
-
-        super.render(poseStack, mouseX, mouseY, partialTicks);
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
+        if (super.mouseClicked(mouseX, mouseY, mouseButton)) return true;
+        if (mouseButton != 0 || !model.click(mouseX, mouseY)) return false;
+        rebuild();
+        return true;
     }
 
     @Override

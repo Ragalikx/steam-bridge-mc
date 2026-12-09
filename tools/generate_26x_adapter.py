@@ -74,6 +74,7 @@ def generate(target, destination):
                     "SteamRelay",
                     25565,''', '''connection.initiateServerboundPlayConnection(
                     net.minecraft.network.ServerConnectionDetails.fromIntentPacket("SteamRelay", 25565),''')
+            text = text.replace('lines.add(line.getString());', 'lines.add(line.getString(Integer.MAX_VALUE));')
             if 'DynamicTexture' in text or 'RenderPipelines.GUI_TEXTURED' in text:
                 raise RuntimeError('26.4 rewrite missed something in ' + path.name)
         relative = path.relative_to(source_root / 'steambridge')
