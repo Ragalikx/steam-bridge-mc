@@ -428,18 +428,17 @@ public final class SteamSocketsApi {
             new DebugOutputCallback() {
                 @Override
                 public void invoke(int type, String message) {
-                    try {
-                        if (message == null) return;
-                        String line = steambridge.core.LogText.safe(message).trim();
-                        if (SteamP2PLog.isNoise(line)) LOG.debug("[SteamP2P] {}", line);
-                        else LOG.info("[SteamP2P] {}", line);
-                        SteamP2PLog.accept(line);
-                    } catch (Throwable ignored) {
-                    }
+                    SteamP2PLog.submit(message);
                 }
             };
 
     private void enableP2PDebugLog() {
+        if (!SteamP2PLog.enabled()) return;
+        SteamP2PLog.start(
+                line -> {
+                    if (SteamP2PLog.isNoise(line)) LOG.debug("[SteamP2P] {}", line);
+                    else LOG.info("[SteamP2P] {}", line);
+                });
         try (NativeAllocation allocation = new NativeAllocation(4)) {
             NativeAllocation.Buffer val32 = allocation.buffer();
             val32.setInt(0, DEBUG_OUTPUT_VERBOSE);

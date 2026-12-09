@@ -29,6 +29,49 @@ public final class SteamP2PLog {
 
     private SteamP2PLog() {}
 
+    // steam calls the debug hook from its own service threads while holding its network lock.
+    // those threads only hand the text over, logging and parsing happen on our own thread.
+    private static final java.util.concurrent.BlockingQueue<String> PENDING =
+            new java.util.concurrent.ArrayBlockingQueue<>(4096);
+    private static volatile boolean started;
+
+    /** -Dsteambridge.p2pLog=false turns the valve log hook off */
+    public static boolean enabled() {
+        return !"false".equalsIgnoreCase(System.getProperty("steambridge.p2pLog"));
+    }
+
+    /** call from our own thread before giving the hook to steam */
+    public static synchronized void start(java.util.function.Consumer<String> logSink) {
+        if (started) return;
+        Thread worker =
+                new Thread(
+                        () -> {
+                            while (true) {
+                                String line;
+                                try {
+                                    line = PENDING.take();
+                                } catch (InterruptedException stop) {
+                                    return;
+                                }
+                                try {
+                                    String clean = LogText.safe(line).trim();
+                                    logSink.accept(clean);
+                                    accept(clean);
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        },
+                        "SteamBridge-P2PLog");
+        worker.setDaemon(true);
+        worker.start();
+        started = true;
+    }
+
+    /** the only thing steam's threads run: never blocks, drops lines when the queue is full */
+    public static void submit(String line) {
+        if (line != null) PENDING.offer(line);
+    }
+
     public static void setNameResolver(LongFunction<String> resolver) {
         names = resolver != null ? resolver : id -> "steamid:" + id;
     }
