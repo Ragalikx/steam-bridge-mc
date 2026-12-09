@@ -116,7 +116,6 @@ Do not use a real game AppID. That can cause VAC/EAC issues, and the mod is not 
 
 All versions use `config/steambridge.json`.
 
-- **Port 25565:** must be available when hosting through Steam Bridge. If another application is already using it, choose a different port in the mod configuration.
 - **allowWithoutAuth:** `true` (default) skips Steam Session Ticket checks (easier with bad NAT, weaker security). `false` = strict checks.
 - **interceptUdp:** `true` (default) routes voice mods (Simple Voice Chat, Plasmo Voice) through Steam next to game traffic. Not on 1.7.10 / 1.8.9.
 - **iceEnabled:** `false` forces Valve relays (see [Linux](#linux)).
