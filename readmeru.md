@@ -33,8 +33,8 @@
 </tr>
 </thead>
 <tbody>
-<tr><td>26.3</td><td>NeoForge</td><td>26.3.0.85</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Доступно</td></tr>
 <tr><td>26.4</td><td>NeoForge</td><td>26.4.0.0-beta</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Бета</td></tr>
+<tr><td>26.3</td><td>NeoForge</td><td>26.3.0.85</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Доступно</td></tr>
 <tr><td>26.2</td><td>NeoForge</td><td>26.2.0.93</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Доступно</td></tr>
 <tr><td>26.1</td><td>NeoForge</td><td>26.1.0.19-beta</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Доступно</td></tr>
 <tr><td>1.21.1</td><td>NeoForge</td><td>21.1.234</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Доступно</td></tr>
@@ -87,7 +87,7 @@ NeoForge 26.1, 26.2, 26.3 и 26.4 используют один jar, `steambridg
 ```text
 python tools/build.py                           # все версии, 0.0.0-dev
 python tools/build.py --variant forge-1.12.2    # одна версия
-python tools/build.py --version 1.3             # релиз
+python tools/build.py --version 1.4             # релиз
 ```
 
 Основные jar попадают в `dist/windows-x64/` (они же для Linux), Linux Runtime в `dist/addons/`.
@@ -95,7 +95,7 @@ python tools/build.py --version 1.3             # релиз
 Заметки:
 
 - AppID Steam: **480 (Spacewar)**. Клиент Steam должен быть запущен.
-- Релиз: `--version 1.3` -> `1.3+mc<mc_version>`. Без него: `0.0.0-dev+mc<mc_version>`.
+- Релиз: `--version 1.4` -> `1.4+mc<mc_version>`. Без него: `0.0.0-dev+mc<mc_version>`.
 - **Forge 1.19.2:** собирается NeoForged ModDevGradle legacyforge против **MinecraftForge** 1.19.2-43.5.0.
 - **NeoForge 1.20.1:** coordinate `net.neoforged:forge` 1.20.1-47.1.106.
 - Старые ветки по версиям оставлены для истории и больше не обновляются.
@@ -115,6 +115,10 @@ python tools/build.py --version 1.3             # релиз
 - **allowWithoutAuth:** `true` (по умолчанию) - без проверки Steam Session Ticket (проще при проблемах с NAT, слабее безопасность). `false` - строгая проверка.
 - **interceptUdp:** `true` (по умолчанию) пускает войс-моды (Simple Voice Chat, Plasmo Voice) через Steam рядом с игровым трафиком. На 1.7.10 / 1.8.9 нет.
 - **iceEnabled:** `false` - только релеи Valve (см. [Linux](#linux)).
+- **sameNameAsHost:** `kick` (по умолчанию) не пускает гостя с таким же ником, как у хоста. `allow` пускает.
+- **stunServers:** STUN-серверы для прямого P2P. По умолчанию Cloudflare, затем Google.
+
+Новые миры, открытые через Steam, пускают только друзей из Steam. Это меняется кнопкой Access при открытии мира.
 
 ---
 

@@ -33,8 +33,8 @@ All versions are built from this branch.
 </tr>
 </thead>
 <tbody>
-<tr><td>26.3</td><td>NeoForge</td><td>26.3.0.85</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Available</td></tr>
 <tr><td>26.4</td><td>NeoForge</td><td>26.4.0.0-beta</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Beta</td></tr>
+<tr><td>26.3</td><td>NeoForge</td><td>26.3.0.85</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Available</td></tr>
 <tr><td>26.2</td><td>NeoForge</td><td>26.2.0.93</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Available</td></tr>
 <tr><td>26.1</td><td>NeoForge</td><td>26.1.0.19-beta</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Available</td></tr>
 <tr><td>1.21.1</td><td>NeoForge</td><td>21.1.234</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>Available</td></tr>
@@ -87,7 +87,7 @@ Install JDK 8, 17, 21 and 25 and set `JAVA_HOME_8`, `JAVA_HOME_17`, `JAVA_HOME_2
 ```text
 python tools/build.py                           # all targets, version 0.0.0-dev
 python tools/build.py --variant forge-1.12.2    # one target
-python tools/build.py --version 1.3             # release
+python tools/build.py --version 1.4             # release
 ```
 
 Main jars go to `dist/windows-x64/` (used on Linux as well), Linux runtimes to `dist/addons/`.
@@ -95,7 +95,7 @@ Main jars go to `dist/windows-x64/` (used on Linux as well), Linux runtimes to `
 Notes:
 
 - Steam AppID: **480 (Spacewar)**. Steam client must be running.
-- Release: `--version 1.3` -> `1.3+mc<mc_version>`. Without it: `0.0.0-dev+mc<mc_version>`.
+- Release: `--version 1.4` -> `1.4+mc<mc_version>`. Without it: `0.0.0-dev+mc<mc_version>`.
 - **Forge 1.19.2:** built with NeoForged ModDevGradle legacyforge against **MinecraftForge** 1.19.2-43.5.0.
 - **NeoForge 1.20.1:** coordinate `net.neoforged:forge` 1.20.1-47.1.106.
 - Old per-version branches are kept for history and are no longer updated.
@@ -116,6 +116,10 @@ All versions use `config/steambridge.json`.
 - **allowWithoutAuth:** `true` (default) skips Steam Session Ticket checks (easier with bad NAT, weaker security). `false` = strict checks.
 - **interceptUdp:** `true` (default) routes voice mods (Simple Voice Chat, Plasmo Voice) through Steam next to game traffic. Not on 1.7.10 / 1.8.9.
 - **iceEnabled:** `false` forces Valve relays (see [Linux](#linux)).
+- **sameNameAsHost:** `kick` (default) refuses a guest whose nickname matches the host. `allow` lets them in.
+- **stunServers:** STUN servers for direct P2P. Default: Cloudflare, then Google.
+
+New worlds opened through Steam accept Steam friends only. Change it with the Access button when opening the world.
 
 ---
 
