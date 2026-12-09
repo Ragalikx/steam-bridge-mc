@@ -10,6 +10,7 @@ public final class LocalVoiceRelay implements VoiceClient {
     private final DatagramSocket socket;
     private final AtomicBoolean closed = new AtomicBoolean();
     private volatile SocketAddress peer;
+    private volatile Thread worker;
 
     private LocalVoiceRelay(VoiceTransport transport) throws IOException {
         this.transport = transport;
@@ -27,6 +28,7 @@ public final class LocalVoiceRelay implements VoiceClient {
         try {
             Thread worker = new Thread(relay::read, "SteamBridge-VoiceClient");
             worker.setDaemon(true);
+            relay.worker = worker;
             worker.start();
             return relay;
         } catch (RuntimeException failure) {
@@ -77,5 +79,14 @@ public final class LocalVoiceRelay implements VoiceClient {
         if (!closed.compareAndSet(false, true)) return;
         socket.close();
         transport.releaseVoiceClient(this);
+        // the jdk frees the port only once the reader leaves receive(), wait so the port is reusable
+        Thread reader = worker;
+        if (reader != null && reader != Thread.currentThread()) {
+            try {
+                reader.join(1000);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 }
