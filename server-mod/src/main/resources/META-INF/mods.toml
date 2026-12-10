@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[41,)"
+license="MIT"
+issueTrackerURL="https://github.com/Ragalikx/steam-bridge-mc/issues"
+
+[[mods]]
+modId="steambridge_server"
+version="${version}"
+displayName="Steam Bridge Server"
+authors="Ragalikx"
+description='''Lets players join this server over Steam P2P and Valve relays by Steam ID.'''
+displayTest="IGNORE_ALL_VERSION"
+
+[[dependencies.steambridge_server]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.19.2,)"
+ordering="NONE"
+side="SERVER"

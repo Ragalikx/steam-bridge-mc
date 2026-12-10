@@ -42,6 +42,12 @@ public final class SteamBridgeConfig {
         }
     }
 
+    /** settings that come from somewhere else than steambridge.json (the dedicated server) */
+    public static synchronized void use(JsonSettings value, Path directory) {
+        settings = value;
+        configDirectory = directory.toAbsolutePath().normalize();
+    }
+
     public static Path gameDirectory() {
         Path config = configDirectory;
         return config == null || config.getParent() == null

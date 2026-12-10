@@ -46,8 +46,16 @@ public final class SessionLog {
     private static final long DEDUPE_MS = 15_000;
     private static final java.util.Map<String, Long> recent = new java.util.HashMap<>();
 
+    private static volatile java.util.function.Consumer<Entry> sink;
+
+    /** extra output for new entries, the dedicated server prints them to its console */
+    public static void setSink(java.util.function.Consumer<Entry> value) {
+        sink = value;
+    }
+
     public static void add(Level level, String key, Object... args) {
         long now = System.currentTimeMillis();
+        Entry added;
         synchronized (ENTRIES) {
             if (PER_PLAYER.contains(key) && args.length > 0) {
                 String id = key + "|" + args[0];
@@ -64,8 +72,16 @@ public final class SessionLog {
                 tail.count++;
                 return;
             }
-            ENTRIES.addLast(new Entry(now, level, key, args));
+            added = new Entry(now, level, key, args);
+            ENTRIES.addLast(added);
             while (ENTRIES.size() > MAX) ENTRIES.removeFirst();
+        }
+        java.util.function.Consumer<Entry> out = sink;
+        if (out != null) {
+            try {
+                out.accept(added);
+            } catch (RuntimeException ignored) {
+            }
         }
     }
 

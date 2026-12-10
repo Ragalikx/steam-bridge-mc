@@ -1,0 +1,123 @@
+// one jar for fabric, forge and neoforge dedicated servers, minecraft 1.19.2 and newer.
+// outer jar: loader entry points only, compiled against tiny stubs that are not packed.
+// inner core.jar: the server code + steam libs, loaded by its own class loader so it can sit next
+// to the client jar (same package names) without forge/neoforge refusing to start.
+// jna, netty, gson and log4j are shipped by every vanilla server since 1.19.2, so none are packed.
+
+def modVersion = (findProperty('modVersion') ?: '0.0.0-dev').toString()
+version = modVersion
+
+sourceSets {
+    stubs
+    core
+}
+
+configurations {
+    steamBundle { transitive = false }
+}
+
+dependencies {
+    compileOnly sourceSets.stubs.output
+    compileOnly 'org.apache.logging.log4j:log4j-api:2.17.2'
+
+    coreImplementation project(':runtime')
+    coreCompileOnly 'net.java.dev.jna:jna:5.12.1'
+    coreCompileOnly 'io.netty:netty-all:4.0.23.Final'
+    coreCompileOnly 'org.apache.logging.log4j:log4j-api:2.17.2'
+    coreCompileOnly 'com.google.code.gson:gson:2.8.9'
+    coreCompileOnly 'com.code-disaster.steamworks4j:steamworks4j:1.10.0'
+    steamBundle 'com.code-disaster.steamworks4j:steamworks4j:1.10.0'
+}
+
+['compileJava', 'compileStubsJava', 'compileCoreJava'].each { name ->
+    tasks.named(name) { options.release = 17 }
+}
+
+processResources {
+    def props = [version: modVersion]
+    inputs.properties props
+    filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
+        expand props
+    }
+}
+
+// english texts for the console session log, taken from the client lang file
+def logTexts = layout.buildDirectory.dir('generated/log-texts')
+tasks.register('logTexts') {
+    def source = rootProject.file('adapters/neoforge-26.x/src/main/resources/assets/steambridge/lang/en_us.json')
+    def target = logTexts.get().file('steambridge/dedicated/log_en.json').asFile
+    inputs.file source
+    outputs.file target
+    doLast {
+        def all = new groovy.json.JsonSlurper().parse(source)
+        def picked = new TreeMap(all.findAll { k, v -> k.startsWith('steambridge.log.') })
+        target.parentFile.mkdirs()
+        target.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(picked))
+    }
+}
+
+def shared = [':core', ':steam-jna', ':transport-netty', ':runtime']
+
+def coreJar = tasks.register('coreJar', Jar) {
+    archiveFileName = 'core.jar'
+    destinationDirectory = layout.buildDirectory.dir('core')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    dependsOn 'logTexts'
+    shared.each { path -> dependsOn "${path}:classes" }
+    from(sourceSets.core.output)
+    from(logTexts)
+    from(shared.collect { project(it).sourceSets.main.output }) {
+        exclude 'steambridge/ui/**'
+    }
+    from({ configurations.steamBundle.collect { zipTree(it) } }) {
+        include 'com/codedisaster/**'
+        include 'steam_api64.dll', 'steamworks4j64.dll'
+        exclude 'com/codedisaster/steamworks/SteamController*'
+        exclude 'com/codedisaster/steamworks/SteamHTTP*'
+        exclude 'com/codedisaster/steamworks/SteamLeaderboard*'
+        exclude 'com/codedisaster/steamworks/SteamMatchmaking*'
+        exclude 'com/codedisaster/steamworks/SteamNetworking*'
+        exclude 'com/codedisaster/steamworks/SteamPublishedFile*'
+        exclude 'com/codedisaster/steamworks/SteamRemoteStorage*'
+        exclude 'com/codedisaster/steamworks/SteamScreenshot*'
+        exclude 'com/codedisaster/steamworks/SteamServer*'
+        exclude 'com/codedisaster/steamworks/SteamUGC*'
+        exclude 'com/codedisaster/steamworks/SteamUserStats*'
+        exclude 'com/codedisaster/steamworks/SteamApps*'
+    }
+    // linux libs go where LinuxNativeRuntime expects them, checked by sha-256 before loading
+    from({ configurations.steamBundle.collect { zipTree(it) } }) {
+        include 'libsteam_api.so', 'libsteamworks4j.so'
+        into 'steambridge/linux-runtime/linux-x64'
+    }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.named('jar') {
+    archiveBaseName = 'steambridge-server'
+    from(coreJar) { into 'steambridge/server' }
+    from(rootProject.file('LICENSE'))
+    from(rootProject.file('third_party_licenses')) { into 'third_party_licenses' }
+    manifest {
+        attributes(
+            'Implementation-Title': 'Steam Bridge Server',
+            'Implementation-Version': modVersion,
+            'Implementation-Vendor': 'Ragalikx',
+            'Automatic-Module-Name': 'steambridge.server'
+        )
+    }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+dependencies {
+    testImplementation sourceSets.core.output
+    testImplementation project(':runtime')
+    testImplementation 'com.google.code.gson:gson:2.8.9'
+    testImplementation 'org.apache.logging.log4j:log4j-api:2.17.2'
+    testImplementation 'com.code-disaster.steamworks4j:steamworks4j:1.10.0'
+    testImplementation 'net.java.dev.jna:jna:5.12.1'
+    testImplementation 'io.netty:netty-all:4.0.23.Final'
+}
+tasks.named('compileTestJava') { options.release = 17 }

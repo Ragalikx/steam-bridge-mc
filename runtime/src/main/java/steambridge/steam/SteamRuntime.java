@@ -677,6 +677,11 @@ public abstract class SteamRuntime<C extends SteamGameClient, S extends SteamGam
         }
     }
 
+    public long localSteamId() {
+        SteamID id = mySteamID;
+        return id == null ? 0L : SteamNativeHandle.getNativeHandle(id);
+    }
+
     public boolean isInitialized() {
         return initialized;
     }
