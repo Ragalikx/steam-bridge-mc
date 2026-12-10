@@ -8,6 +8,8 @@ import java.util.regex.Pattern;
 
 /** reads valve's networking debug output and turns the important bits into session log events */
 public final class SteamP2PLog {
+    private static final Pattern NAT_CODE =
+            Pattern.compile("(?:failure to be|ice failed|failed with code) 5009\\b");
     private static final Pattern LOCK_HELD = Pattern.compile("lock held for ([0-9.]+)ms");
     private static final Pattern SELECTED =
             Pattern.compile("steamid:(\\d+).*Selected '(\\w+)' transport \\(ping=(\\d+)");
@@ -84,7 +86,18 @@ public final class SteamP2PLog {
                 || line.contains("Received PNP routes ack")
                 || line.startsWith("Communications with routing cluster")
                 || line.startsWith("Port failure on")
-                || line.startsWith("Ping failure to cluster");
+                || line.startsWith("Ping failure to cluster")
+                || line.contains("we're not listening on vport")
+                || line.contains("Sending P2PRendezvous")
+                || line.contains("Recv P2PRendezvous")
+                || line.contains("(front+interior+remote)")
+                || line.contains("Received P2P routes")
+                || line.contains("P2P route through")
+                || line.contains("Route through '")
+                || line.startsWith("OLD: clusters")
+                || line.startsWith("NEW: clusters")
+                || line.contains("lock held for")
+                || line.contains("is going offline in");
     }
 
     private static boolean throttled(String kind, long now) {
@@ -168,7 +181,12 @@ public final class SteamP2PLog {
         }
 
         String lower = line.toLowerCase(java.util.Locale.ROOT);
-        if (lower.contains("nat traversal") || lower.contains("5009")) {
+        // "nat traversal aborted" (3997) only means the connection closed before ice got anywhere,
+        // e.g. minecraft kicked the player. 5009 counts only as an ice failure code.
+        boolean natFailed =
+                (lower.contains("nat traversal") && !lower.contains("aborted"))
+                        || NAT_CODE.matcher(lower).find();
+        if (natFailed) {
             if (!throttled("nat", now))
                 SessionLog.add(SessionLog.Level.ERROR, "steambridge.log.nat_failed");
             return;

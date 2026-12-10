@@ -53,6 +53,19 @@ public class SteamP2PLogTest {
     }
 
     @Test
+    public void abortedIceIsNotANatFailure() {
+        SteamP2PLog.accept(
+                "[#859780686 P2P steamid:76561199216496697 vport 1] Guessed ICE failure to be 3997:"
+                        + " NAT traversal aborted",
+                7_000_000);
+        assertNull(lastKey());
+        SteamP2PLog.accept("Connection to 162.254.195.5009 timed out", 8_000_000);
+        assertNull(lastKey());
+        SteamP2PLog.accept("[#1 P2P steamid:1 vport 0] Guessed ICE failure to be 5009: NAT", 9_000_000);
+        assertEquals("steambridge.log.nat_failed", lastKey());
+    }
+
+    @Test
     public void noGuessingAndNoise() {
         SteamP2PLog.accept("STUN request to stun.l.google.com from 100.78.227.83 failed", 5);
         assertNull(lastKey());
